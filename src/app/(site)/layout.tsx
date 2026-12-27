@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { SiteNav } from "@/components/site/SiteNav";
 
@@ -9,7 +10,9 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       <a href="#main" className="btn btn-main absolute top-2 left-2 z-50 not-focus:sr-only">Skip to the content</a>
       <header className="border-b border-line/60 bg-bg-deep/70">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2 sm:px-6">
-          <Link href="/" className="flex min-h-11 items-center font-pixel text-2xl">Algo<span className="text-coral">Blocks</span></Link>
+          <Link href="/" className="flex min-h-11 shrink-0 items-center">
+            <Image src="/logo.svg" alt="AlgoBlocks" width={279} height={123} unoptimized loading="eager" className="h-12 w-auto" />
+          </Link>
           <SiteNav />
         </div>
       </header>
