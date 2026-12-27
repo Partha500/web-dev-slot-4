@@ -30,6 +30,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // Otherwise `next dev` writes an AGENTS.md. Our rules are in CLAUDE.md.
+  agentRules: false,
   // Safe to show in the browser. Everything secret is read in src/server only.
   env: {
     ACCOUNTS_OPEN: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? "yes" : "",
