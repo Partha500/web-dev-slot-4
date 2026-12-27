@@ -1,0 +1,99 @@
+{
+  "title": "A growing line",
+  "concept": "Longest growing line",
+  "difficulty": "hard",
+  "story": "For a photo, some students step forward and keep their order. From left to right, each number must be bigger than the last.",
+  "task": "Under each seat, write how long the longest growing line that ends there can be.",
+  "hints": [
+    "A line that ends at seat i can always be just that one student. So the answer is at least 1.",
+    "Go through every seat j before i. If its number is smaller, seat i can stand behind the line that ends at j.",
+    "Keep the longest line found so far in “longest”. After looking at every j, write longest + 1 under seat i."
+  ],
+  "lesson": {
+    "idea": "Longest increasing subsequence: the best line that ends here is one longer than the best line ending at a smaller number before it.",
+    "time": "O(n²)",
+    "spot": "Keep the order, leave some out, and make the rest as long as possible. Fix where it ends, then look back.",
+    "trap": "Only looking at the item just before, or giving the last note as the answer. The longest line can end anywhere.",
+    "quiz": [
+      {
+        "q": "How long is the longest growing line in 4, 1, 3, 2, 5?",
+        "options": ["3", "2", "4"],
+        "answer": 0,
+        "why": "For example 1, 3, 5. The 2 and the 3 can’t both be in it."
+      },
+      {
+        "q": "The notes are 1, 2, 3, 1. What is the longest line in the whole row?",
+        "options": ["1", "3", "4"],
+        "answer": 1,
+        "why": "Take the biggest note, not the last one."
+      },
+      {
+        "q": "There is also a faster way with binary search. How fast is it?",
+        "options": ["O(n log n)", "O(log n)", "O(1)"],
+        "answer": 0,
+        "why": "It keeps the smallest possible end for each length. Contests with n = 200,000 need it."
+      }
+    ]
+  },
+  "world": "row",
+  "blocks": ["count", "if", "set", "var", "compare", "math", "logic"],
+  "ops": ["note", "note_at", "number_at", "students"],
+  "vars": ["i", "j", "longest"],
+  "goal": { "type": "notes", "what": "growing" },
+  "tests": [
+    { "input": { "values": [4, 1, 3, 2, 5], "notes": true } },
+    { "input": { "values": [9, 8, 7, 6], "notes": true } },
+    { "input": { "values": [3, 10, 4, 5, 1, 6, 2], "notes": true } },
+    { "input": { "values": [5, 5, 8, 5, 8], "notes": true } },
+    { "input": { "values": [1, 2], "notes": true } }
+  ],
+  "solution": [
+    {
+      "do": "count",
+      "var": "i",
+      "from": 1,
+      "to": { "call": "students" },
+      "body": [
+        { "do": "set", "var": "longest", "value": 0 },
+        {
+          "do": "count",
+          "var": "j",
+          "from": 1,
+          "to": { "op": "-", "a": { "var": "i" }, "b": 1 },
+          "body": [
+            {
+              "do": "if",
+              "cond": {
+                "op": "and",
+                "a": {
+                  "op": "<",
+                  "a": { "call": "number_at", "args": [{ "var": "j" }] },
+                  "b": { "call": "number_at", "args": [{ "var": "i" }] }
+                },
+                "b": {
+                  "op": ">",
+                  "a": { "call": "note_at", "args": [{ "var": "j" }] },
+                  "b": { "var": "longest" }
+                }
+              },
+              "then": [
+                {
+                  "do": "set",
+                  "var": "longest",
+                  "value": { "call": "note_at", "args": [{ "var": "j" }] }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "do": "call",
+          "call": "note",
+          "args": [{ "var": "i" }, { "op": "+", "a": { "var": "longest" }, "b": 1 }]
+        }
+      ]
+    }
+  ],
+  "stars": { "blocks": 6, "steps": 175 },
+  "starter": []
+}

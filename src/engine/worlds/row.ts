@@ -44,8 +44,32 @@ export type RowGoal =
   | { type: "picked"; what: "biggest" | "target" | "balance" }
   | { type: "pair" }
   | { type: "answer"; what: "sum" | "best-three" }
-  | { type: "notes"; what: "running-total" | "counts" | "coverage" }
+  | { type: "notes"; what: "running-total" | "counts" | "coverage" | "ways" | "no-neighbours" | "growing" }
   | { type: "ranges" };
+
+/** Ways to walk to each seat from seat 1, moving one or two seats at a time. */
+function ways(seats: number): number[] {
+  const out = [1, 1];
+  while (out.length < seats) out.push(out[out.length - 1] + out[out.length - 2]);
+  return out.slice(0, seats);
+}
+
+/** Biggest sum within the first seats, up to each seat, without two neighbours. */
+function apart(values: number[]): number[] {
+  // The best sum if this seat is used, and if it isn't.
+  let [used, unused] = [0, 0];
+  return values.map((v) => {
+    [used, unused] = [unused + v, Math.max(used, unused)];
+    return Math.max(used, unused);
+  });
+}
+
+/** Length of the longest line of growing numbers that ends at each seat. */
+function growing(values: number[]): number[] {
+  const out: number[] = [];
+  for (const [i, v] of values.entries()) out.push(1 + Math.max(0, ...out.filter((_, k) => k < i && values[k] < v)));
+  return out;
+}
 
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 
@@ -270,7 +294,8 @@ export const row: World<RowInput, RowState, RowGoal> = {
         return { ok: false, message: `${a} + ${b} is ${a + b}, but ${end.target} was wanted.`, focus: [end.picked, end.partner] };
       }
       case "notes": {
-        const want = values.map((_, i) => {
+        const known = { ways: () => ways(values.length), "no-neighbours": () => apart(values), growing: () => growing(values) };
+        const want = goal.what in known ? known[goal.what as keyof typeof known]() : values.map((_, i) => {
           if (goal.what === "running-total") return sum(values.slice(0, i + 1));
           if (goal.what === "counts") return values.filter((v) => v === i + 1).length;
           return start.ranges.filter(([from, to]) => from <= i + 1 && i + 1 <= to).length;

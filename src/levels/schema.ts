@@ -102,7 +102,7 @@ const rowLevel = z.strictObject({
     z.strictObject({ type: z.literal("picked"), what: z.enum(["biggest", "target", "balance"]) }),
     z.strictObject({ type: z.literal("pair") }),
     z.strictObject({ type: z.literal("answer"), what: z.enum(["sum", "best-three"]) }),
-    z.strictObject({ type: z.literal("notes"), what: z.enum(["running-total", "counts", "coverage"]) }),
+    z.strictObject({ type: z.literal("notes"), what: z.enum(["running-total", "counts", "coverage", "ways", "no-neighbours", "growing"]) }),
     z.strictObject({ type: z.literal("ranges") }),
   ]),
   tests: testsOf(

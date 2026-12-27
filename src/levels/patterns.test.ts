@@ -64,6 +64,24 @@ it.each(slow)("%s: %s is right but too slow", (slug, _, program, reason = "looks
   expect(judgeLevel({ ...level, tests: level.tests.map(({ input }) => ({ input })) } as typeof level, program).passed).toBe(true);
 });
 
+const note = (seat: Expr, value: Expr): Program[number] => ({ do: "call", call: "note", args: [seat, value] });
+const noteAt = (seat: Expr): Expr => ({ call: "note_at", args: [seat] });
+
+it.each<[string, string, Program]>([
+  ["no-neighbours", "taking every other seat", [
+    note(1, at(1)), note(2, at(2)),
+    { do: "count", var: "i", from: 3, to: n, body: [note(v("i"), plus(noteAt(minus(v("i"), 2)), at(v("i"))))] }]],
+  ["growing-line", "only asking the seat before", [
+    { do: "count", var: "i", from: 1, to: n, body: [
+      note(v("i"), 1),
+      { do: "if", cond: { op: ">", a: v("i"), b: 1 }, then: [
+        { do: "if", cond: { op: "<", a: at(minus(v("i"), 1)), b: at(v("i")) }, then: [note(v("i"), plus(noteAt(minus(v("i"), 1)), 1))] }] }] }]],
+])("%s: %s gives a wrong answer", (slug, _, program) => {
+  const level = loadPacks().flatMap((p) => p.levels).find((l) => l.slug === slug)!.file;
+  const result = judgeLevel(level, program);
+  expect(result.verdicts[result.firstFailure]).toMatchObject({ passed: false, reason: "goal" });
+});
+
 it("shortest-roads: the first way found is not good enough", () => {
   const level = loadPacks().flatMap((p) => p.levels).find((l) => l.slug === "shortest-roads")!.file;
   // Replaces "is it shorter?" by "is it new?", as BFS would.

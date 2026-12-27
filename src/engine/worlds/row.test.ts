@@ -71,6 +71,21 @@ describe("notes and ranges", () => {
   const run = (s: typeof start, name: string, ...args: number[]) => row.ops.find((o) => o.name === name)!.run(s, args);
   const noted = (...notes: number[]) => notes.reduce((s, n, i) => run(s, "note", i + 1, n).state, start);
 
+  it.each([
+    ["ways", [1, 2, 3, 4, 5, 6], [1, 1, 2, 3, 5, 8]],
+    ["ways", [7, 7], [1, 1]],
+    // Every other seat gives 3 or 10. Seats 1 and 4 give 11.
+    ["no-neighbours", [2, 1, 1, 9], [2, 2, 3, 11]],
+    ["no-neighbours", [1, 5], [1, 5]],
+    ["growing", [3, 1, 4, 1, 5], [1, 1, 2, 1, 3]],
+    ["growing", [5, 5, 9, 2, 6], [1, 1, 2, 1, 2]],
+  ] as const)("knows the notes for %s in %j", (what, values, want) => {
+    const empty = row.create({ values: [...values], notes: true });
+    const full = want.reduce((s, n, i) => run(s, "note", i + 1, n).state, empty);
+    expect(row.check({ type: "notes", what }, empty, full).ok).toBe(true);
+    expect(row.check({ type: "notes", what }, empty, run(full, "note", 2, 99).state).message).toBe(`The note under seat 2 should be ${want[1]}, not 99.`);
+  });
+
   it("reads empty notes and seat 0 as 0", () => {
     expect([0, 1].map((n) => run(start, "note_at", n).value)).toEqual([0, 0]);
     expect(run(noted(8), "note_at", 1).value).toBe(8);

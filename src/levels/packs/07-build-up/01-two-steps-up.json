@@ -1,0 +1,74 @@
+{
+  "title": "Two steps up",
+  "concept": "Dynamic programming",
+  "difficulty": "medium",
+  "story": "You climb these towers from the first one. Each move goes one tower or two towers ahead. There are more ways than you’d think.",
+  "task": "Under each seat, write how many ways lead there from seat 1.",
+  "hints": [
+    "You are already on seat 1, so there is one way to be there. Write 1 under it first.",
+    "Your last move to seat i came from seat i − 1 or from seat i − 2. There is no other way to arrive.",
+    "So add the two notes before it. For seat 2, the note at seat 0 counts as 0, which is just right."
+  ],
+  "lesson": {
+    "idea": "Dynamic programming: write down the answers to small cases, and build each bigger answer from the ones before it.",
+    "time": "O(n)",
+    "spot": "“How many ways” or “the best way”, where the last move leaves you with the same question, only smaller.",
+    "trap": "Forgetting the first case. If nothing is written under seat 1, every sum after it is 0.",
+    "quiz": [
+      {
+        "q": "Ways to seat 5 is 5 and to seat 6 is 8. How many lead to seat 7?",
+        "options": ["13", "40", "9"],
+        "answer": 0,
+        "why": "The last move came from seat 5 or seat 6, so add: 5 + 8."
+      },
+      {
+        "q": "What changes if you may also jump three seats?",
+        "options": ["Add the three notes before it", "Multiply by three", "Nothing"],
+        "answer": 0,
+        "why": "There is one more place your last move could come from."
+      },
+      {
+        "q": "Without notes, fib(n) = fib(n − 1) + fib(n − 2) is very slow. Why?",
+        "options": ["It works out the same cases again and again", "Adding is slow", "It uses too much memory"],
+        "answer": 0,
+        "why": "The number of calls grows exponentially. With notes, each case is solved once."
+      }
+    ]
+  },
+  "world": "row",
+  "blocks": ["count", "var", "math"],
+  "ops": ["note", "note_at", "students"],
+  "vars": ["i"],
+  "goal": { "type": "notes", "what": "ways" },
+  "tests": [
+    { "input": { "values": [1, 2, 3, 4, 5, 6], "notes": true } },
+    { "input": { "values": [1, 2, 3, 4, 5, 6, 7, 8, 9], "notes": true } },
+    { "input": { "values": [1, 2], "notes": true } },
+    { "input": { "values": [2, 4, 6], "notes": true } }
+  ],
+  "solution": [
+    { "do": "call", "call": "note", "args": [1, 1] },
+    {
+      "do": "count",
+      "var": "i",
+      "from": 2,
+      "to": { "call": "students" },
+      "body": [
+        {
+          "do": "call",
+          "call": "note",
+          "args": [
+            { "var": "i" },
+            {
+              "op": "+",
+              "a": { "call": "note_at", "args": [{ "op": "-", "a": { "var": "i" }, "b": 1 }] },
+              "b": { "call": "note_at", "args": [{ "op": "-", "a": { "var": "i" }, "b": 2 }] }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "stars": { "blocks": 3, "steps": 56 },
+  "starter": []
+}

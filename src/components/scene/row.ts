@@ -9,7 +9,7 @@ const RANGES = 26;
 /** The variable that counts ranges. Its range is lit up at the top. */
 const RANGE_VARIABLE = "r";
 /** Sums are never a seat, even when they are small. */
-const SUMS = ["total", "left"];
+const SUMS = ["total", "left", "longest"];
 /** Student, number tag and room to jump, above the tallest tower. */
 const HEADROOM = PERSON.height + 26;
 

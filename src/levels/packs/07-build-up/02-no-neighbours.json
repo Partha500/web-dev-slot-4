@@ -1,0 +1,99 @@
+{
+  "title": "No neighbours",
+  "concept": "Take it or leave it",
+  "difficulty": "hard",
+  "story": "Each number is what a food stall would earn today. Two stalls next to each other can’t both open: there is only one plug.",
+  "task": "Under each seat, write the most the stalls up to there can earn together.",
+  "hints": [
+    "With one stall, the best is that stall. Write it under seat 1 before the loop.",
+    "At seat i there are two choices. Leave it closed: the best is the note at i − 1. Open it: the note at i − 2, plus its number.",
+    "Compare the two with “if / else” and write the bigger one."
+  ],
+  "lesson": {
+    "idea": "At each item choose: leave it and keep the last answer, or take it and add it to the answer from before its neighbour.",
+    "time": "O(n)",
+    "spot": "Pick items for the biggest total, where taking one rules out the one next to it.",
+    "trap": "Taking every other item, or always the biggest one. For 2, 1, 1, 9 the best is 2 + 9, with two left out in between.",
+    "quiz": [
+      {
+        "q": "Stalls earn 5, 6, 5. What is the most they can earn?",
+        "options": ["10", "6", "11"],
+        "answer": 0,
+        "why": "The biggest one, 6, blocks both others. 5 + 5 is better."
+      },
+      {
+        "q": "best[3] = 11, best[4] = 12, and stall 5 earns 4. What is best[5]?",
+        "options": ["15", "16", "12"],
+        "answer": 0,
+        "why": "Open it: 11 + 4 = 15. Leave it: 12. The bigger one is 15."
+      },
+      {
+        "q": "You only need the last answer. How much memory is enough?",
+        "options": ["Two numbers", "n numbers", "n² numbers"],
+        "answer": 0,
+        "why": "Each step looks back only two places."
+      }
+    ]
+  },
+  "world": "row",
+  "blocks": ["count", "if", "if_else", "set", "change", "var", "compare", "math"],
+  "ops": ["note", "note_at", "number_at", "students"],
+  "vars": ["i"],
+  "goal": { "type": "notes", "what": "no-neighbours" },
+  "tests": [
+    { "input": { "values": [2, 1, 1, 9, 3], "notes": true } },
+    { "input": { "values": [5, 6, 5], "notes": true } },
+    { "input": { "values": [4, 9], "notes": true } },
+    { "input": { "values": [6, 1, 2, 8, 3, 1, 7, 9], "notes": true } },
+    { "input": { "values": [3, 3, 3, 3, 3, 3], "notes": true } }
+  ],
+  "solution": [
+    { "do": "call", "call": "note", "args": [1, { "call": "number_at", "args": [1] }] },
+    {
+      "do": "count",
+      "var": "i",
+      "from": 2,
+      "to": { "call": "students" },
+      "body": [
+        {
+          "do": "if",
+          "cond": {
+            "op": ">",
+            "a": { "call": "note_at", "args": [{ "op": "-", "a": { "var": "i" }, "b": 1 }] },
+            "b": {
+              "op": "+",
+              "a": { "call": "note_at", "args": [{ "op": "-", "a": { "var": "i" }, "b": 2 }] },
+              "b": { "call": "number_at", "args": [{ "var": "i" }] }
+            }
+          },
+          "then": [
+            {
+              "do": "call",
+              "call": "note",
+              "args": [
+                { "var": "i" },
+                { "call": "note_at", "args": [{ "op": "-", "a": { "var": "i" }, "b": 1 }] }
+              ]
+            }
+          ],
+          "else": [
+            {
+              "do": "call",
+              "call": "note",
+              "args": [
+                { "var": "i" },
+                {
+                  "op": "+",
+                  "a": { "call": "note_at", "args": [{ "op": "-", "a": { "var": "i" }, "b": 2 }] },
+                  "b": { "call": "number_at", "args": [{ "var": "i" }] }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "stars": { "blocks": 5, "steps": 130 },
+  "starter": []
+}
