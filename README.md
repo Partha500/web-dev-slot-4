@@ -2,7 +2,9 @@
 
 **DSA you can see, play and remember.**
 
-![AlgoBlocks thumbnail](public/thumbnail.png)
+[![AlgoBlocks: learn algorithms by playing them](public/thumbnail.png)](https://algoblocks-delta.vercel.app)
+
+**[Play it now](https://algoblocks-delta.vercel.app)**: free, no sign-up, works on your phone.
 
 AlgoBlocks is a blocky, pixel-style browser game where every level is a small campus problem. You snap together drag-and-drop logic blocks, press **Run**, and watch the scene act out your algorithm one step at a time. Hidden test cases check your answer, and wrong logic ends in a funny fail moment that shows exactly where it broke.
 
