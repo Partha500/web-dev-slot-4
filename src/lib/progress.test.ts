@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Program } from "@/engine/ast";
-import { applyShared, applyStars, getSaved, loadWork, markForgotten, markSent, parseSaved, recordRun, saveWork, setOwner } from "./progress";
+import { applyShared, applyStars, getSaved, loadDraftText, loadWork, markForgotten, markSent, parseSaved, recordRun, saveDraftText, saveWork, setOwner } from "./progress";
 
 const store = new Map<string, string>();
 const program: Program = [{ do: "call", call: "swap", args: [1, 2] }];
@@ -121,6 +121,68 @@ describe("saved progress", () => {
       expect(getSaved().stars).toEqual({ a: 3, b: 2 });
       win("b", 3);
       expect(getSaved()).toMatchObject({ stars: { b: 3 }, programs: { b: program } });
+    });
+  });
+
+  it("takes newer dates even if something else was saved meanwhile", () => {
+    win("a", 3);
+    setOwner("ana");
+    const sent = getSaved();
+    recordRun({ slug: "b", passed: false, stars: 0, blocks: 1, steps: 2 }, program, "solved", day);
+    const newer = { step: 4, due: "2027-01-30", at: day.getTime() + 5 };
+    applyShared("ana", sent, { reviews: { a: newer }, days: {} });
+    expect(getSaved().reviews.a).toEqual(newer);
+  });
+
+  describe("after stars from another device", () => {
+    const better: Program = [...program, ...program];
+    const run = (stars: number, p: Program, steps = 2) => recordRun({ slug: "a", passed: true, stars, blocks: 1, steps }, p, "solved", day);
+
+    it("still sends a win that has fewer stars, because an event may be on", () => {
+      setOwner("ana");
+      applyStars("ana", { a: 3 });
+      run(2, program);
+      expect(getSaved()).toMatchObject({ stars: { a: 3 }, programs: { a: program }, unsent: ["a"] });
+    });
+
+    it("doesn't compare a new win with an old, worse one", () => {
+      setOwner("ana");
+      run(1, program, 10);
+      applyStars("ana", { a: 3 });
+      run(3, better, 12);
+      expect(getSaved().programs.a).toEqual(better);
+    });
+
+    it("keeps a win that is still waiting to be sent", () => {
+      setOwner("ana");
+      run(1, program);
+      applyStars("ana", { a: 3 });
+      expect(getSaved()).toMatchObject({ programs: { a: program }, unsent: ["a"] });
+    });
+  });
+
+  describe("level drafts", () => {
+    const work = { blocks: { languageVersion: 0, blocks: [] } };
+
+    it("come along when a guest signs in, even without any progress", () => {
+      saveDraftText("mine");
+      saveWork("~draft-1", work);
+      setOwner("ana");
+      expect([loadDraftText(), loadWork("~draft-1")]).toEqual(["mine", work]);
+      setOwner(null);
+      expect([loadDraftText(), loadWork("~draft-1")]).toEqual([null, null]);
+    });
+
+    it("never replace the account's own draft, and wait for the guest instead", () => {
+      setOwner("ana");
+      saveDraftText("ana's");
+      setOwner(null);
+      saveDraftText("guest's");
+      saveWork("~draft-2", work);
+      setOwner("ana");
+      expect(loadDraftText()).toBe("ana's");
+      setOwner(null);
+      expect([loadDraftText(), loadWork("~draft-2")]).toEqual(["guest's", work]);
     });
   });
 

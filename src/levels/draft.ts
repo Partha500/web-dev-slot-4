@@ -1,9 +1,10 @@
+import { z } from "zod";
 import type { Program } from "@/engine/ast";
 import { countBlocks } from "@/engine/ast";
 import { type WorldId, worlds } from "@/engine/worlds";
 import { needs } from "./needs";
 import { judgeLevel } from "./play";
-import { inputSchemas, type LevelFile, levelSchema, LOGIC_BLOCKS } from "./schema";
+import { DIFFICULTIES, inputSchemas, type LevelFile, levelSchema, LOGIC_BLOCKS, statements } from "./schema";
 import type { Difficulty, Level } from "./types";
 
 /**
@@ -106,6 +107,46 @@ export function toFile(draft: Draft, solution: Program, stars: LevelFile["stars"
   return { title, concept, difficulty, story, task, hints, lesson, world, blocks, ops, vars, ...(params && { params }), goal, tests, starter: plain(starter), solution: plain(solution), stars } as LevelFile;
 }
 
+const text = z.string();
+const number = z.number();
+const looseInputs: Record<WorldId, z.ZodType> = {
+  row: z.object({ values: z.array(number), target: number.optional(), ranges: z.array(z.tuple([number, number])).optional() }),
+  canteen: z.union([z.object({ show: z.literal("lids"), values: text }), z.object({ show: z.enum(["trays", "people"]), values: z.array(number) })]),
+  campus: z.object({ map: z.array(text.min(1)).min(1) }),
+  city: z.object({ places: z.array(z.tuple([number, number])), roads: z.array(z.tuple([number, number, number])), target: number.optional() }),
+};
+
+/** The right shape, but not finished: words may be missing and scenes may not work yet. */
+const draftSchema = z.object({
+  id: text.min(1), title: text, concept: text, difficulty: z.enum(DIFFICULTIES), story: text, task: text, hints: z.array(text).min(1),
+  lesson: z.object({ idea: text, time: text, spot: text, trap: text, quiz: z.array(z.object({ q: text, options: z.array(text), answer: number, why: text })) }),
+  world: z.enum(Object.keys(worlds) as [WorldId, ...WorldId[]]),
+  blocks: z.array(z.enum(LOGIC_BLOCKS)), ops: z.array(text), vars: z.array(text),
+  params: z.array(z.object({ name: text, start: z.unknown() })).optional(),
+  goal: z.unknown(),
+  tests: z.array(z.object({ input: z.unknown(), maxActions: number.optional(), maxLooks: number.optional() })).min(1),
+  starter: statements,
+});
+
+const opsExist = (world: WorldId, names: Iterable<string>) => [...names].every((name) => worlds[world].ops.some((o) => o.name === name));
+
+/** Reads a stored draft. `null` if it is damaged: that must never lock the page. */
+export function parseDraft(stored: string | null): Draft | null {
+  let data: unknown;
+  try {
+    data = JSON.parse(stored ?? "null");
+  } catch {
+    return null;
+  }
+  const parsed = draftSchema.safeParse(data);
+  if (!parsed.success) return null;
+  const { world, ops, goal, tests, starter } = parsed.data;
+  const fine = opsExist(world, [...ops, ...needs(starter).ops])
+    && GOALS[world].some((g) => JSON.stringify(g.goal) === JSON.stringify(goal))
+    && tests.every((t) => looseInputs[world].safeParse(t.input).success);
+  return fine ? (data as Draft) : null;
+}
+
 /** Opens a finished file again. `null` if it isn't a level. */
 export function fromFile(text: string, id: string): { draft: Draft; solution: Program } | null {
   let data: unknown;
@@ -117,6 +158,7 @@ export function fromFile(text: string, id: string): { draft: Draft; solution: Pr
   const parsed = levelSchema.safeParse(data);
   if (!parsed.success) return null;
   const { solution, stars: _worked_out_again, ...rest } = parsed.data;
+  if (!opsExist(rest.world, [...rest.ops, ...needs([...solution, ...rest.starter]).ops])) return null;
   void _worked_out_again;
   return { draft: { ...rest, id } as Draft, solution };
 }

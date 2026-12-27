@@ -1,11 +1,13 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toWorkspace } from "@/blocks/convert";
 import type { Program } from "@/engine/ast";
 import { countBlocks } from "@/engine/ast";
 import { check, type Check, type Draft, fromExample, fromFile, GOALS, plain, toFile, toolboxFor } from "@/levels/draft";
 import type { Level } from "@/levels/types";
+import { getOwner, subscribeSaved } from "@/lib/progress";
+import { useMe } from "@/lib/remote";
 import type { BlockEditorHandle } from "../game/BlockEditor";
 import { Dialog } from "../ui/Dialog";
 import { Field } from "../ui/Field";
@@ -24,7 +26,19 @@ interface Example {
   level: Level;
 }
 
-export function LevelMaker({ examples, taken }: { examples: Example[]; taken: string[] }) {
+interface Props {
+  examples: Example[];
+  taken: string[];
+}
+
+/** Each player has a draft of their own, so signing in or out opens another one. */
+export function LevelMaker(props: Props) {
+  useMe();
+  const player = useSyncExternalStore(subscribeSaved, getOwner);
+  return <Maker key={player} {...props} />;
+}
+
+function Maker({ examples, taken }: Props) {
   const [draft, setDraft] = useState<Draft>(() => loadDraft() ?? fromExample(examples[0].level, newId()));
   const [scene, setScene] = useState(0);
   const [result, setResult] = useState<(Check & { solution: Program }) | null>(null);

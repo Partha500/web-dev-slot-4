@@ -10,6 +10,7 @@ import { toolboxBlocks } from "@/blocks/toolbox";
 import type { Program } from "@/engine/ast";
 import type { World } from "@/engine/world";
 import { worlds } from "@/engine/worlds";
+import { needs } from "@/levels/needs";
 import type { Level } from "@/levels/types";
 import { loadWork, saveWork } from "@/lib/progress";
 
@@ -55,6 +56,15 @@ function load(ws: Blockly.WorkspaceSvg, level: Level, starter: Program, saved: W
   Blockly.serialization.workspaces.load(toWorkspace(starter), ws);
 }
 
+/** The program in saved work, or nothing if it is damaged. */
+function readable(work: WorkspaceJson): Program {
+  try {
+    return toProgram(work);
+  } catch {
+    return [];
+  }
+}
+
 /** Zooms out a little if the program is wider than the space it has. */
 function showAll(ws: Blockly.WorkspaceSvg) {
   const view = ws.getMetricsManager().getViewMetrics();
@@ -98,7 +108,9 @@ export default function BlockEditor({ ref, level, fromMemory, compact: wanted, a
   useEffect(() => {
     const el = host.current!;
     defineBlocks(allWorlds);
-    setVariables(level.vars);
+    const work = kept.current ?? (fromMemory ? null : loadWork(level.slug));
+    // Blockly swaps a name it doesn't know for another one, so offer the names in use as well.
+    setVariables([...new Set([...level.vars, ...needs(work ? readable(work) : []).vars])]);
     setParams(level.params?.map((p) => p.name) ?? []);
     Blockly.Scrollbar.scrollbarThickness = 9;
     const ws = Blockly.inject(el, {
@@ -125,7 +137,7 @@ export default function BlockEditor({ ref, level, fromMemory, compact: wanted, a
     toolbox.getFlyoutScale = () => (compact ? 0.72 : el.clientHeight < 420 ? 0.62 : 0.85);
     toolbox.reflow();
     ws.resize();
-    load(ws, level, fromMemory ? [] : level.starter, kept.current ?? (fromMemory ? null : loadWork(level.slug)));
+    load(ws, level, fromMemory ? [] : level.starter, work);
     showAll(ws);
     ws.clearUndo();
     /** The work as last stored, to notice edits that weren't reported yet when the editor closes. */

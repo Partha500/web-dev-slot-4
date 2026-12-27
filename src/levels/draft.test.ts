@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Program } from "@/engine/ast";
 import type { WorldId } from "@/engine/worlds";
-import { check, type Draft, format, fromExample, fromFile, GOALS, inputProblem, slugOf, toFile, toolboxFor } from "./draft";
+import { check, type Draft, format, fromExample, fromFile, GOALS, inputProblem, parseDraft, slugOf, toFile, toolboxFor } from "./draft";
 import { getLevel, loadPacks } from "./load";
 import { levelSchema } from "./schema";
 
@@ -51,6 +51,24 @@ describe("making a level", () => {
 
   it("refuses files that aren't levels", () => {
     for (const text of ["", "nope", "{}", "[]", '{"world":"row"}']) expect(fromFile(text, "1")).toBeNull();
+  });
+
+  it("refuses a file with a block that doesn't exist, instead of breaking the editor", () => {
+    const file = levels[0].file;
+    expect(fromFile(JSON.stringify({ ...file, ops: ["swop"] }), "1")).toBeNull();
+    expect(fromFile(JSON.stringify({ ...file, solution: [{ do: "call", call: "swop" }] }), "1")).toBeNull();
+  });
+
+  it("opens stored drafts again, finished or not, and refuses damaged ones", () => {
+    const again = (draft: unknown) => parseDraft(JSON.stringify(draft));
+    for (const { slug } of levels) expect(again(open(slug).draft)).toEqual(open(slug).draft);
+    const half = fresh({ title: "", tests: [{ input: { values: [] } }, { input: { values: [500] } }], vars: ["NOT ok"] });
+    expect(again(half)).toEqual(half);
+    for (const bad of [null, {}, { ...half, ops: ["swop"] }, { ...half, tests: [{}] }, { ...half, tests: [] }, { ...half, world: "moon" }, { ...half, goal: { type: "fly" } }, { ...half, starter: [1] }, { ...half, world: "campus" }]) {
+      expect(again(bad)).toBeNull();
+    }
+    expect(parseDraft("{")).toBeNull();
+    expect(parseDraft(null)).toBeNull();
   });
 
   it("has words for every goal a level can have", () => {

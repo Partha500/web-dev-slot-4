@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import type { Expr } from "@/engine/ast";
 import type { WorldOp } from "@/engine/world";
 import { worlds } from "@/engine/worlds";
@@ -16,7 +15,6 @@ const NAMES: Record<(typeof LOGIC_BLOCKS)[number], string> = {
 
 /** Which blocks players get. */
 export function ToolboxForm({ draft, set }: { draft: Draft; set: (change: Partial<Draft>) => void }) {
-  const [vars, setVars] = useState(draft.vars.join(", "));
   const ops = worlds[draft.world].ops as unknown as WorldOp<unknown>[];
   const starts = ops.filter((o) => o.kind === "number" && !o.args.length);
   const params = draft.params ?? [];
@@ -44,10 +42,11 @@ export function ToolboxForm({ draft, set }: { draft: Draft; set: (change: Partia
         </div>
       </fieldset>
       <Field label="Variables" help="Short lowercase names, such as i, j, best. At most 6.">
-        <input value={draft.vars.length || vars.endsWith(" ") ? vars : ""} onChange={(e) => {
-          setVars(e.target.value);
-          set({ vars: [...new Set(e.target.value.split(/[\s,]+/).filter(Boolean))] });
-        }} onBlur={() => setVars(draft.vars.join(", "))} autoCapitalize="none" autoComplete="off" className="field" />
+        {/* Only when done typing: half a name would become a variable of its own. */}
+        <input key={draft.vars.join()} defaultValue={draft.vars.join(", ")} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} onBlur={(e) => {
+          const vars = [...new Set(e.target.value.split(/[\s,]+/).filter(Boolean))];
+          if (vars.join() !== draft.vars.join()) set({ vars });
+        }} autoCapitalize="none" autoComplete="off" className="field" />
       </Field>
       {params.length > 0 && (
         <fieldset className="slot grid gap-3 p-3 sm:p-4">

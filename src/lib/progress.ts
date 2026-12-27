@@ -37,6 +37,9 @@ const OWNER = "algoblocks:v1:owner";
 // Players who share a computer each keep their own progress. Guests have no owner.
 const owner = () => read(OWNER) ?? "";
 const playerKey = (who: string) => `algoblocks:v1:player${who && `:${who}`}`;
+const draftKey = (who = owner()) => `algoblocks:v1:draft:${who}`;
+/** Blocks of a level that is being made. No real level's address has a "~". */
+export const DRAFT = "~draft-";
 const workKey = (slug: string, who = owner()) => `algoblocks:v1:work:${who}:${slug}`;
 
 const EMPTY: Saved = { stars: {}, days: {}, reviews: {}, recent: [], programs: {}, marks: {}, unsent: [] };
@@ -140,12 +143,22 @@ export function merge(account: Saved, guest: Saved): Saved {
 export function setOwner(id: string | null) {
   const who = id ?? "";
   if (who === owner()) return;
-  const guest = owner() === "" ? getSaved() : EMPTY;
+  const wasGuest = owner() === "";
+  const guest = wasGuest ? getSaved() : EMPTY;
   write(OWNER, id);
   if (id && guest !== EMPTY) {
     update(merge(getSaved(), guest));
     write(playerKey(""), null);
+  }
+  if (id && wasGuest) {
+    // One draft for each player. If the account has one, the guest's stays where it is.
+    const bringDraft = !read(draftKey()) && read(draftKey("")) !== null;
+    if (bringDraft) {
+      write(draftKey(), read(draftKey("")));
+      write(draftKey(""), null);
+    }
     for (const slug of workOf("")) {
+      if (slug.startsWith(DRAFT) && !bringDraft) continue;
       if (!read(workKey(slug))) write(workKey(slug), read(workKey(slug, "")));
       write(workKey(slug, ""), null);
     }
@@ -172,6 +185,8 @@ export function markSent(sent: Readonly<Record<string, Program>>) {
 /** The part of the progress that all devices of a player share. */
 export type Shared = Pick<Saved, "reviews" | "days">;
 
+const same = (a: Review | undefined, b: Review | undefined) => a?.at === b?.at && a?.step === b?.step && a?.due === b?.due;
+
 /**
  * Takes over what the account knows after sending it `sent`. The account has
  * already merged both, so it wins, except for what changed here meanwhile.
@@ -180,7 +195,7 @@ export function applyShared(player: string, sent: Shared, account: Shared) {
   if (player !== owner()) return;
   const old = getSaved();
   const reviews: Record<string, Review> = { ...old.reviews };
-  for (const [slug, review] of Object.entries(account.reviews)) if (old.reviews[slug] === sent.reviews[slug]) reviews[slug] = review;
+  for (const [slug, review] of Object.entries(account.reviews)) if (same(old.reviews[slug], sent.reviews[slug])) reviews[slug] = review;
   const days: Record<string, number> = { ...old.days };
   for (const [day, runs] of Object.entries(account.days)) days[day] = Math.max(runs, days[day] ?? 0);
   update({ reviews, days });
@@ -189,9 +204,12 @@ export function applyShared(player: string, sent: Shared, account: Shared) {
 /** Stars won on another device show up here too. */
 export function applyStars(player: string, account: Readonly<Record<string, number>>) {
   if (player !== owner()) return;
-  const { stars } = getSaved();
+  const { stars, marks } = getSaved();
   const more = Object.entries(account).filter(([slug, n]) => n > (stars[slug] ?? 0));
-  if (more.length) update({ stars: { ...stars, ...Object.fromEntries(more) } });
+  if (!more.length) return;
+  const won = Object.fromEntries(more);
+  // A mark belongs to the stars earned here. It says nothing about the better win.
+  update({ stars: { ...stars, ...won }, marks: Object.fromEntries(Object.entries(marks).filter(([slug]) => !(slug in won))) });
 }
 
 /** Notes when a review changed. Always later than before, even if this device's clock is behind. */
@@ -205,10 +223,13 @@ export function recordRun(run: Omit<RunRecord, "at">, program: Program, outcome:
   const today = dayKey(now);
   const mark = [run.steps, run.blocks] as const;
   const best = run.passed && better({ stars: run.stars, mark }, { stars: old.stars[run.slug] ?? 0, mark: old.marks[run.slug] });
+  // Without a mark, the best win was on another device. This one still has to be sent.
+  const keepProgram = best || (run.passed && !old.marks[run.slug]);
   update({
     days: { ...old.days, [today]: (old.days[today] ?? 0) + 1 },
     recent: [{ ...run, at: now.getTime() }, ...old.recent].slice(0, RECENT),
-    ...(best && { stars: { ...old.stars, [run.slug]: run.stars }, programs: { ...old.programs, [run.slug]: program }, marks: { ...old.marks, [run.slug]: mark } }),
+    ...(best && { stars: { ...old.stars, [run.slug]: run.stars }, marks: { ...old.marks, [run.slug]: mark } }),
+    ...(keepProgram && { programs: { ...old.programs, [run.slug]: program } }),
     // Even a win that was no better counts: an event may be on.
     ...(run.passed && { unsent: [...new Set([...old.unsent, run.slug])], reviews: { ...old.reviews, [run.slug]: review(old.reviews[run.slug], outcome, now) } }),
   });
@@ -232,3 +253,10 @@ export function loadWork(slug: string): WorkspaceJson | null {
 export function saveWork(slug: string, work: WorkspaceJson | null) {
   write(workKey(slug), work && JSON.stringify(work));
 }
+
+/** The level this player is making, as text. */
+export const loadDraftText = () => read(draftKey());
+export const saveDraftText = (text: string) => write(draftKey(), text);
+
+/** Changes when someone signs in or out. */
+export const getOwner = owner;

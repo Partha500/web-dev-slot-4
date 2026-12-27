@@ -32,6 +32,8 @@ const stmt: z.ZodType<Stmt> = z.lazy(() =>
   ]),
 );
 
+export const statements = z.array(stmt);
+
 /** A whole program, as sent by a player. */
 export const programSchema = z.array(stmt).min(1).max(60);
 

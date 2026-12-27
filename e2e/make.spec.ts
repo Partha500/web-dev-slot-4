@@ -69,6 +69,23 @@ test("a level file can be opened, and mistakes in it are explained", async ({ pa
   await expect(page.getByText("Solved!")).toBeVisible();
 });
 
+test("changing a variable's name never changes the solution", async ({ page }) => {
+  await page.goto("/make");
+  await openFile(page, example);
+  await page.getByRole("button", { name: "Replace it" }).click();
+  const blocks = page.locator(".blocklyBlockCanvas .blocklyDraggable").and(page.locator(":not(.blocklyFlyout *)"));
+  await expect(blocks.filter({ hasText: "set" }).filter({ hasText: "mid" }).first()).toBeVisible();
+  const names = page.getByRole("textbox", { name: "Variables" });
+  await names.fill("lo, hi, mi");
+  await names.blur();
+  await page.getByRole("button", { name: "Check my level" }).click();
+  await expect(page.getByText("Your solution uses blocks that players don’t get: mid.")).toBeVisible();
+  await names.fill("lo, hi, mid");
+  await names.blur();
+  await page.getByRole("button", { name: "Check my level" }).click();
+  await expect(page.getByText("One thing is left:")).toBeVisible(); // only the title is taken
+});
+
 test("maps and cities can be drawn by tapping", async ({ page }) => {
   await page.goto("/make");
   const choose = async (name: RegExp) => {
