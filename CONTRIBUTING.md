@@ -23,7 +23,7 @@ For browser tests, run `pnpm exec playwright install chromium` once, then `pnpm 
 
 ## Add a level
 
-**The easy way:** open `/make` on the site. Set up a scene, solve it with blocks, write the words and press **Check my level**. Put the file you get into a pack folder, with the next number in front of its name, such as `09-my-level.json`.
+**The easy way:** run `pnpm dev` and open http://localhost:3000/make. Set up a scene, solve it with blocks, write the words and press **Check my level**. Put the file you get into a pack folder, with the next number in front of its name, such as `09-my-level.json`.
 
 **By hand:** Copy a file in `src/levels/packs/01-rows/` and change it. The number in the file name sets the order, and the rest becomes the web address.
 

@@ -15,7 +15,7 @@
 - [x] Blocks as C++, Python and JavaScript
 - [x] Recaps with complexity, common mistakes and quick checks
 - [x] Revision from memory after 1, 3, 7, 16, 35 and 90 days
-- [ ] Starter issues, then open to contributors
+- [x] Starter issues, then open to contributors
 - [ ] Sound effects, with a mute button
 
 ## Phase 3: growth
