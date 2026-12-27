@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Expr, Program, Stmt } from "./ast";
+import type { Expr, Param, Program, Stmt } from "./ast";
 import { run } from "./interpreter";
 import { row } from "./worlds/row";
 
@@ -33,6 +33,30 @@ describe("values", () => {
 
   it("starts variables at 0", () => {
     expect(x([{ do: "change", var: "x", by: 4 }])).toBe(4);
+  });
+});
+
+describe("recursion", () => {
+  const n: Expr = { var: "n" };
+  const params: Param[] = [{ name: "n", start: { call: "students" } }];
+  const less: Expr = { op: "-", a: n, b: 1 };
+  const down = (...after: Stmt[]): Program => [{ do: "if", cond: { op: ">", a: n, b: 1 }, then: [{ do: "again", args: [less] }, ...after] }];
+  const solve = (program: Program, options = {}) => run(program, row, { values: [3, 1, 2] }, { params, ...options });
+
+  it("gives each call its own variables, and comes back to them", () => {
+    const { frames, error } = solve(down({ do: "change", var: "x", by: n }));
+    expect(error).toBeUndefined();
+    expect(frames.map((f) => [f.calls, f.vars.n, f.vars.x])).toEqual([[1, 3, undefined], [2, 2, undefined], [3, 1, undefined], [2, 2, undefined], [2, 2, 2], [1, 3, undefined], [1, 3, 3]]);
+  });
+
+  it("stops programs that never stop calling", () => {
+    expect(solve([{ do: "again", args: [n] }]).error).toMatchObject({ reason: "too-long", message: expect.stringContaining("calls itself forever") });
+    const twice: Program = [{ do: "if", cond: { op: "<", a: n, b: 40 }, then: [1, 2].map(() => ({ do: "again", args: [{ op: "+", a: n, b: 1 }] }) as const) }];
+    expect(solve(twice).error?.reason).toBe("too-long");
+  });
+
+  it("asks for a value for every slot", () => {
+    expect(solve([{ do: "again", args: [] }]).error?.reason).toBe("hole");
   });
 });
 

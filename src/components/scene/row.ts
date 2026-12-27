@@ -48,6 +48,7 @@ export const rowScene: Scene<RowState> = {
     const vars = Object.entries(frame?.vars ?? {}).filter(([name]) => name !== RANGE_VARIABLE || !after.ranges.length);
     const isSeat = ([name, value]: [string, number]) => value >= 1 && value <= n && !SUMS.includes(name);
     const totals = vars.filter((v) => !isSeat(v));
+    if (frame?.calls) totals.push(["calls", frame.calls]);
     const sky = after.ranges.length ? RANGES : 0;
     const headroom = HEADROOM + (totals.length ? 14 : 0) + sky;
     const slab = Math.max(4, Math.min(after.notes ? 6 : 12, Math.floor((ground - headroom) / Math.max(...rank.values(), 1))));

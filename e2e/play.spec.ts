@@ -177,3 +177,13 @@ test("nothing scrolls sideways, and the play screen fits the window", async ({ p
   expect(Math.max(...(await overflow()))).toBeLessThanOrEqual(0);
   for (const name of ["Run", "Undo", "Hints"]) await expect(page.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
 });
+
+test("a program can call itself", async ({ page }) => {
+  await open(page, "shrink-the-row", [{ do: "again", args: [1, 2] }]);
+  await expect(page.getByText("to solve lo, hi")).toBeVisible();
+  await run(page);
+  await skip(page);
+  await expect(page.getByText("It calls itself forever!")).toBeVisible();
+  await page.getByRole("button", { name: "Show as code" }).click();
+  await expect(page.getByText("void solve(int lo, int hi) {")).toBeVisible();
+});

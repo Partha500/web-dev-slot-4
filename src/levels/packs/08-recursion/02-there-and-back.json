@@ -1,0 +1,71 @@
+{
+  "title": "There and back",
+  "concept": "After the call",
+  "difficulty": "medium",
+  "story": "Running totals again, without a loop. Your program gets one number, n. It should finish the notes under seats 1 to n.",
+  "task": "Under each seat, write the total of all numbers up to there. No loops today.",
+  "hints": [
+    "To write the total under seat n, you need the note under seat n − 1 first.",
+    "So call “solve again” with n − 1 before you write. When it comes back, that note is ready.",
+    "Only call it if n is bigger than 1. Then write: note under seat n − 1, plus the number at seat n."
+  ],
+  "lesson": {
+    "idea": "What comes before the call happens on the way down. What comes after it happens on the way back, smallest case first.",
+    "time": "O(n)",
+    "spot": "You could finish easily if somebody had already solved everything before this item.",
+    "trap": "Using the smaller answer before the call that works it out. Trust the call, but only after it is done.",
+    "quiz": [
+      {
+        "q": "solve(n) prints n, then calls solve(n − 1). What does solve(3) print?",
+        "options": ["3 2 1", "1 2 3", "3"],
+        "answer": 0,
+        "why": "It prints on the way down."
+      },
+      {
+        "q": "And if it calls solve(n − 1) first and then prints n?",
+        "options": ["1 2 3", "3 2 1", "1"],
+        "answer": 0,
+        "why": "It prints on the way back, so the smallest comes first."
+      },
+      {
+        "q": "After the inner call, what is n in the outer call?",
+        "options": ["The same as before", "One less", "0"],
+        "answer": 0,
+        "why": "Every call has its own n. That is what the call stack stores."
+      }
+    ]
+  },
+  "world": "row",
+  "blocks": ["if", "again", "var", "compare", "math"],
+  "ops": ["note", "note_at", "number_at"],
+  "vars": ["n"],
+  "params": [{ "name": "n", "start": { "call": "students" } }],
+  "goal": { "type": "notes", "what": "running-total" },
+  "tests": [
+    { "input": { "values": [3, 1, 4, 2, 5], "notes": true } },
+    { "input": { "values": [7, 2, 9, 1, 8, 3, 6, 4], "notes": true } },
+    { "input": { "values": [6, 6], "notes": true } },
+    { "input": { "values": [10, 20, 30], "notes": true } }
+  ],
+  "solution": [
+    {
+      "do": "if",
+      "cond": { "op": ">", "a": { "var": "n" }, "b": 1 },
+      "then": [{ "do": "again", "args": [{ "op": "-", "a": { "var": "n" }, "b": 1 }] }]
+    },
+    {
+      "do": "call",
+      "call": "note",
+      "args": [
+        { "var": "n" },
+        {
+          "op": "+",
+          "a": { "call": "note_at", "args": [{ "op": "-", "a": { "var": "n" }, "b": 1 }] },
+          "b": { "call": "number_at", "args": [{ "var": "n" }] }
+        }
+      ]
+    }
+  ],
+  "stars": { "blocks": 3, "steps": 56 },
+  "starter": []
+}

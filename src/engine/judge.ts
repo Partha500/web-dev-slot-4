@@ -1,5 +1,5 @@
-import { countBlocks, type Program } from "./ast";
-import { type RunError, type RunLimits, type RunResult, run } from "./interpreter";
+import { countBlocks, type Param, type Program } from "./ast";
+import { type RunError, type RunResult, run } from "./interpreter";
 import type { World } from "./world";
 
 export interface TestCase<Input> {
@@ -33,9 +33,9 @@ export function judgeOne<Input, S, Goal>(
   world: World<Input, S, Goal>,
   goal: Goal,
   test: TestCase<Input>,
-  limits?: RunLimits,
+  params?: readonly Param[],
 ): Verdict<S> {
-  const result = run(program, world, test.input, limits);
+  const result = run(program, world, test.input, { params });
   if (result.error) {
     const { message, focus, blockId, reason } = result.error;
     return { passed: false, run: result, message, focus, blockId, reason };
@@ -72,9 +72,9 @@ export function judge<Input, S, Goal>(
   world: World<Input, S, Goal>,
   goal: Goal,
   tests: TestCase<Input>[],
-  limits?: RunLimits,
+  params?: readonly Param[],
 ): Judgement<S> {
-  const verdicts = tests.map((t) => judgeOne(program, world, goal, t, limits));
+  const verdicts = tests.map((t) => judgeOne(program, world, goal, t, params));
   const firstFailure = verdicts.findIndex((v) => !v.passed);
   return {
     passed: firstFailure < 0,

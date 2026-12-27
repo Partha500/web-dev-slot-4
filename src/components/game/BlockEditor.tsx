@@ -3,7 +3,7 @@
 import * as Blockly from "blockly/core";
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { START, toProgram, toWorkspace, type WorkspaceJson } from "@/blocks/convert";
-import { defineBlocks, setVariables } from "@/blocks/define";
+import { defineBlocks, setParams, setVariables } from "@/blocks/define";
 import { placeBlock } from "@/blocks/place";
 import { makeTheme, RENDERER } from "@/blocks/theme";
 import { toolboxBlocks } from "@/blocks/toolbox";
@@ -99,6 +99,7 @@ export default function BlockEditor({ ref, level, fromMemory, compact: wanted, a
     const el = host.current!;
     defineBlocks(allWorlds);
     setVariables(level.vars);
+    setParams(level.params?.map((p) => p.name) ?? []);
     Blockly.Scrollbar.scrollbarThickness = 9;
     const ws = Blockly.inject(el, {
       renderer: RENDERER,

@@ -39,6 +39,11 @@ describe.each(levels.map((l) => [l.slug, l.file] as const))("level %s", (_, leve
     }
   });
 
+  it("can only call itself if it is a function", () => {
+    expect(level.blocks.includes("again")).toBe(level.params !== undefined);
+    expect(level.vars).toEqual(expect.arrayContaining(level.params?.map((p) => p.name) ?? []));
+  });
+
   it("only offers operations that exist", () => {
     expect(world.ops.map((o) => o.name)).toEqual(expect.arrayContaining(level.ops));
   });

@@ -1,7 +1,7 @@
 import * as Blockly from "blockly/core";
 import * as En from "blockly/msg/en";
 import type { World, WorldOp } from "@/engine/world";
-import { OP_PREFIX, START } from "./convert";
+import { AGAIN, OP_PREFIX, START } from "./convert";
 
 const COMPARE = [["=", "=="], ["≠", "!="], ["<", "<"], ["≤", "<="], [">", ">"], ["≥", ">="]];
 
@@ -11,14 +11,21 @@ export const setVariables = (names: string[]) => {
   variables = names.length ? names : ["i"];
 };
 
+/** What the program is given, in levels with recursion. */
+let params: string[] = [];
+export const setParams = (names: string[]) => {
+  params = names;
+};
+
 const variableField = { type: "field_dropdown", name: "VAR", options: [["i", "i"]] };
 const num = (name: string) => ({ type: "input_value", name, check: "Number" });
 const bool = (name: string) => ({ type: "input_value", name, check: "Boolean" });
+const label = (name: string) => ({ type: "field_label", name, text: "" });
 const inside = (name: string) => ({ type: "input_statement", name });
 const statement = { previousStatement: null, nextStatement: null, inputsInline: true };
 
 const LOGIC = [
-  { type: START, message0: "when I press Run", nextStatement: null, style: "start", tooltip: "Your program starts here." },
+  { type: START, message0: "%1", args0: [label("TITLE")], nextStatement: null, style: "start", tooltip: "Your program starts here.", extensions: ["ab_title"] },
   { ...statement, type: "ab_repeat", message0: "repeat %1 times", args0: [num("TIMES")], message1: "%1", args1: [inside("DO")], style: "loop", tooltip: "Do the blocks inside again and again." },
   { ...statement, type: "ab_count", message0: "count %1 from %2 to %3", args0: [variableField, num("FROM"), num("TO")], message1: "%1", args1: [inside("DO")], style: "loop", tooltip: "Do the blocks inside once for each number." },
   { ...statement, type: "ab_while", message0: "while %1", args0: [bool("COND")], message1: "%1", args1: [inside("DO")], style: "loop", tooltip: "Keep going for as long as the answer is yes." },
@@ -26,6 +33,11 @@ const LOGIC = [
   { ...statement, type: "ab_if_else", message0: "if %1", args0: [bool("COND")], message1: "%1", args1: [inside("THEN")], message2: "else %1", args2: [inside("ELSE")], style: "logic", tooltip: "Do the first part if yes, the second part if no." },
   { ...statement, type: "ab_set", message0: "set %1 to %2", args0: [variableField, num("VALUE")], style: "variable", tooltip: "Remember a number." },
   { ...statement, type: "ab_change", message0: "change %1 by %2", args0: [variableField, num("BY")], style: "variable", tooltip: "Add to a number you remembered." },
+  ...[1, 2].map((n) => ({
+    ...statement, type: AGAIN + n, message0: ["solve again:", "%1 %2", "%3 %4"].slice(0, n + 1).join(" "),
+    args0: [label("NAME0"), num("ARG0"), label("NAME1"), num("ARG1")].slice(0, n * 2),
+    style: "loop", tooltip: "Run this whole program again with other values, then go on here.", extensions: ["ab_params"],
+  })),
   { type: "ab_var", message0: "%1", args0: [variableField], output: "Number", style: "variable", tooltip: "The number you remembered." },
   { type: "ab_number", message0: "%1", args0: [{ type: "field_number", name: "NUM", value: 1, min: -999, max: 999, precision: 1 }], output: "Number", style: "math" },
   { type: "ab_math", message0: "%1 %2 %3", args0: [num("A"), { type: "field_dropdown", name: "OP", options: [["+", "+"], ["-", "-"], ["×", "*"], ["÷", "/"]] }, num("B")], output: "Number", inputsInline: true, style: "math", tooltip: "Whole-number maths. 7 ÷ 2 is 3." },
@@ -71,6 +83,12 @@ export function defineBlocks(allWorlds: readonly World<never, never, never>[]) {
     const at = input.fieldRow.indexOf(field);
     input.removeField("VAR");
     input.insertFieldAt(at, new Blockly.FieldDropdown(() => variables.map((v) => [v, v])), "VAR");
+  });
+  Blockly.Extensions.register("ab_title", function (this: Blockly.Block) {
+    this.setFieldValue(params.length ? `to solve ${params.join(", ")}` : "when I press Run", "TITLE");
+  });
+  Blockly.Extensions.register("ab_params", function (this: Blockly.Block) {
+    params.forEach((name, i) => this.getField(`NAME${i}`)?.setValue(`${name} =`));
   });
   // Worlds may share a block, such as `answer`. A test checks that it is the same everywhere.
   const ops = new Map(allWorlds.flatMap((w) => w.ops.map((op) => [op.name, op])));

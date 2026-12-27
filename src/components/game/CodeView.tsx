@@ -1,16 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import type { Program } from "@/engine/ast";
+import type { Param, Program } from "@/engine/ast";
 import { generate, type Language } from "@/engine/codegen";
 import { PixelIcon } from "../ui/PixelIcon";
 
 const LANGUAGES: [Language, string][] = [["cpp", "C++"], ["python", "Python"], ["javascript", "JavaScript"]];
 
-export function CodeView({ program }: { program: Program }) {
+export function CodeView({ program, params }: { program: Program; params?: readonly Param[] }) {
   const [language, setLanguage] = useState<Language>("cpp");
   const [copied, setCopied] = useState(false);
-  const code = generate(program, language);
+  const code = generate(program, language, params);
 
   async function copy() {
     try {
@@ -22,7 +22,7 @@ export function CodeView({ program }: { program: Program }) {
     }
   }
 
-  if (!program.length) return <p className="text-muted">Snap some blocks under “when I press Run” first. Your code shows up here.</p>;
+  if (!program.length) return <p className="text-muted">Snap some blocks under the start block first. Your code shows up here.</p>;
   return (
     <>
       <div className="mb-3 flex flex-wrap gap-2">

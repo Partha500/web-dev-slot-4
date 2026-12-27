@@ -1,4 +1,4 @@
-import type { Expr, Program, Stmt } from "./ast";
+import type { Expr, Param, Program, Stmt } from "./ast";
 
 export type Language = "cpp" | "python" | "javascript";
 
@@ -46,7 +46,7 @@ function plusOne(e: Expr, lang: Language): string {
 }
 
 /** Turns a program into readable code. JavaScript and C++ share their shape: `js` below means both. */
-export function generate(program: Program, lang: Language): string {
+export function generate(program: Program, lang: Language, params: readonly Param[] = []): string {
   const js = lang !== "python";
   const declare = lang === "cpp" ? "int" : "let";
   const lines: string[] = [];
@@ -117,15 +117,29 @@ export function generate(program: Program, lang: Language): string {
       case "call":
         emit(depth, `${s.call}(${(s.args ?? []).map((a) => x(a)).join(", ")})${js ? ";" : ""}`);
         return;
+      case "again":
+        emit(depth, `solve(${s.args.map((a) => x(a)).join(", ")})${js ? ";" : ""}`);
+        return;
     }
   }
 
   // Variables start at 0 in the game and live for the whole program, so
   // declare them up front instead of inside loops.
   collectVars(program, declared);
-  if (js && declared.size) emit(0, `${declare} ${[...declared].map((v) => `${v} = 0`).join(", ")};`);
-  if (!js) for (const v of readBeforeSet(program)) emit(0, `${v} = 0`);
-  for (const s of program) statement(s, 0);
+  for (const p of params) declared.delete(p.name);
+  // With parameters the program becomes a function, so that it can call itself.
+  const inside = params.length ? 1 : 0;
+  if (inside) {
+    const names = params.map((p) => (lang === "cpp" ? `int ${p.name}` : p.name)).join(", ");
+    emit(0, lang === "cpp" ? `void solve(${names}) {` : js ? `function solve(${names}) {` : `def solve(${names}):`);
+  }
+  if (js && declared.size) emit(inside, `${declare} ${[...declared].map((v) => `${v} = 0`).join(", ")};`);
+  if (!js) for (const v of readBeforeSet(program)) if (declared.has(v)) emit(inside, `${v} = 0`);
+  body(program, inside);
+  if (inside) {
+    if (js) emit(0, "}");
+    lines.push("", `solve(${params.map((p) => expression(p.start, lang)).join(", ")})${js ? ";" : ""}`);
+  }
   return lines.join("\n");
 }
 
@@ -149,7 +163,7 @@ function collectVars(stmts: Stmt[], into: Set<string>) {
     if ("cond" in s) visitExpr(s.cond, add);
     if ("value" in s) visitExpr(s.value, add);
     if ("by" in s) visitExpr(s.by, add);
-    if (s.do === "call") s.args?.forEach((e) => visitExpr(e, add));
+    if (s.do === "call" || s.do === "again") s.args?.forEach((e) => visitExpr(e, add));
     if ("body" in s) collectVars(s.body, into);
     if (s.do === "if") {
       collectVars(s.then, into);

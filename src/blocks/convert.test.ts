@@ -25,6 +25,7 @@ it("keeps every kind of block through a round trip", () => {
     { id: "a", do: "while", cond: { id: "b", op: "and", a: { id: "c", not: { id: "d", op: "<=", a: 1, b: 2 } }, b: { id: "e", call: "bigger", args: [1, 2] } }, body: [] },
     { id: "f", do: "if", cond: { id: "f", hole: true }, then: [{ id: "g", do: "change", var: "i", by: -1 }], else: [] },
     { id: "h", do: "repeat", times: { id: "k", op: "*", a: { id: "l", var: "i" }, b: 3 }, body: [{ id: "m", do: "call", call: "swap", args: [1, 2] }] },
+    { id: "n", do: "again", args: [{ id: "o", var: "i" }, 2] },
   ];
   expect(toProgram(toWorkspace(program))).toEqual(program);
 });

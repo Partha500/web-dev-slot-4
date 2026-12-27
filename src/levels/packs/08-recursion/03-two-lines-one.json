@@ -1,0 +1,112 @@
+{
+  "title": "Two lines, one row",
+  "concept": "Merge step",
+  "difficulty": "hard",
+  "story": "Two classes line up side by side. Each half of the row is in order by itself, but together they aren’t.",
+  "task": "Write all numbers in order on the notes. Look at each student only a few times.",
+  "hints": [
+    "Let a point at the first student of the left half, and b at the first of the right half. The smallest number is one of these two.",
+    "For each note i, write the smaller of the two, and move only that pointer one seat on.",
+    "Take from the left if the right half is used up (b > students), or if a is still in the left half and not bigger than b."
+  ],
+  "lesson": {
+    "idea": "Merging: compare the front of two sorted lists, take the smaller one and move on in that list.",
+    "time": "O(n)",
+    "spot": "Two lists that are already sorted, to be joined, compared or counted together.",
+    "trap": "Forgetting that one list runs out first. Check the end before you read the next item.",
+    "quiz": [
+      {
+        "q": "You merge 1, 4, 9 and 2, 3. What is the third number you take?",
+        "options": ["3", "4", "9"],
+        "answer": 0,
+        "why": "1, then 2, then 3. The 4 is still waiting."
+      },
+      {
+        "q": "How many comparisons do you need at most for two lists of n?",
+        "options": ["2n − 1", "n²", "log n"],
+        "answer": 0,
+        "why": "Each comparison puts one item in its final place."
+      },
+      {
+        "q": "Both fronts are equal. Which one do you take to keep the sort stable?",
+        "options": ["The left one", "The right one"],
+        "answer": 0,
+        "why": "Equal items then keep the order they had before."
+      }
+    ]
+  },
+  "world": "row",
+  "blocks": ["count", "if_else", "set", "change", "var", "compare", "math", "logic", "not"],
+  "ops": ["note", "bigger", "number_at", "students"],
+  "vars": ["i", "a", "b"],
+  "goal": { "type": "notes", "what": "merged" },
+  "tests": [
+    {
+      "input": { "values": [2, 5, 8, 1, 6, 9], "notes": true, "ranges": [[1, 3], [4, 6]] },
+      "maxLooks": 12
+    },
+    {
+      "input": { "values": [1, 2, 3, 4, 5, 6, 7, 8], "notes": true, "ranges": [[1, 4], [5, 8]] },
+      "maxLooks": 16
+    },
+    {
+      "input": { "values": [6, 7, 8, 9, 1, 2, 3, 4], "notes": true, "ranges": [[1, 4], [5, 8]] },
+      "maxLooks": 16
+    },
+    { "input": { "values": [3, 1], "notes": true, "ranges": [[1, 1], [2, 2]] }, "maxLooks": 4 },
+    {
+      "input": { "values": [4, 4, 4, 7], "notes": true, "ranges": [[1, 2], [3, 4]] },
+      "maxLooks": 8
+    }
+  ],
+  "solution": [
+    { "do": "set", "var": "a", "value": 1 },
+    {
+      "do": "set",
+      "var": "b",
+      "value": { "op": "+", "a": { "op": "/", "a": { "call": "students" }, "b": 2 }, "b": 1 }
+    },
+    {
+      "do": "count",
+      "var": "i",
+      "from": 1,
+      "to": { "call": "students" },
+      "body": [
+        {
+          "do": "if",
+          "cond": {
+            "op": "or",
+            "a": { "op": ">", "a": { "var": "b" }, "b": { "call": "students" } },
+            "b": {
+              "op": "and",
+              "a": {
+                "op": "<=",
+                "a": { "var": "a" },
+                "b": { "op": "/", "a": { "call": "students" }, "b": 2 }
+              },
+              "b": { "not": { "call": "bigger", "args": [{ "var": "a" }, { "var": "b" }] } }
+            }
+          },
+          "then": [
+            {
+              "do": "call",
+              "call": "note",
+              "args": [{ "var": "i" }, { "call": "number_at", "args": [{ "var": "a" }] }]
+            },
+            { "do": "change", "var": "a", "by": 1 }
+          ],
+          "else": [
+            {
+              "do": "call",
+              "call": "note",
+              "args": [{ "var": "i" }, { "call": "number_at", "args": [{ "var": "b" }] }]
+            },
+            { "do": "change", "var": "b", "by": 1 }
+          ]
+        }
+      ]
+    }
+  ],
+  "stars": { "blocks": 8, "steps": 80 },
+  "starter": []
+}

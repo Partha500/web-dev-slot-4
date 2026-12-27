@@ -28,6 +28,7 @@ const stmt: z.ZodType<Stmt> = z.lazy(() =>
     z.strictObject({ do: z.literal("set"), var: name, value: expr }),
     z.strictObject({ do: z.literal("change"), var: name, by: expr }),
     z.strictObject({ do: z.literal("call"), call: z.string(), args: z.array(expr).optional() }),
+    z.strictObject({ do: z.literal("again"), args: z.array(expr).min(1).max(2) }),
   ]),
 );
 
@@ -35,7 +36,7 @@ const stmt: z.ZodType<Stmt> = z.lazy(() =>
 export const programSchema = z.array(stmt).min(1).max(60);
 
 export const LOGIC_BLOCKS = [
-  "repeat", "count", "while", "if", "if_else", "set", "change", "var", "compare", "math", "logic", "not",
+  "repeat", "count", "while", "if", "if_else", "set", "change", "var", "compare", "math", "logic", "not", "again",
 ] as const;
 
 export const DIFFICULTIES = ["easy", "medium", "hard"] as const;
@@ -81,6 +82,8 @@ const common = {
   /** World blocks in the toolbox. */
   ops: z.array(z.string()).min(1),
   vars: z.array(name).max(6).default([]),
+  /** Turns the program into a function that can call itself with the `again` block. */
+  params: z.array(z.strictObject({ name, start: expr })).min(1).max(2).optional(),
   /** What the player starts with. */
   starter: z.array(stmt).default([]),
   /** A correct answer. Tests run it; it is never sent to players. */
@@ -102,7 +105,7 @@ const rowLevel = z.strictObject({
     z.strictObject({ type: z.literal("picked"), what: z.enum(["biggest", "target", "balance"]) }),
     z.strictObject({ type: z.literal("pair") }),
     z.strictObject({ type: z.literal("answer"), what: z.enum(["sum", "best-three"]) }),
-    z.strictObject({ type: z.literal("notes"), what: z.enum(["running-total", "counts", "coverage", "ways", "no-neighbours", "growing"]) }),
+    z.strictObject({ type: z.literal("notes"), what: z.enum(["running-total", "counts", "coverage", "ways", "no-neighbours", "growing", "merged"]) }),
     z.strictObject({ type: z.literal("ranges") }),
   ]),
   tests: testsOf(

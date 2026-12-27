@@ -25,6 +25,8 @@ export interface WorkspaceJson {
 export const START = "ab_start";
 /** World operations become blocks named `op_<name>`. */
 export const OP_PREFIX = "op_";
+/** Recursion blocks end with their number of values: `ab_again1`, `ab_again2`. */
+export const AGAIN = "ab_again";
 
 const CALL_ARG = (i: number) => `ARG${i}`;
 
@@ -78,6 +80,7 @@ function statement(b: BlockJson): Stmt {
     case "ab_change":
       return { id, do: "change", var: field(b, "VAR"), by: slot(b, "BY") };
   }
+  if (b.type.startsWith(AGAIN)) return { id, do: "again", args: args(b).args ?? [] };
   if (b.type.startsWith(OP_PREFIX)) return { id, do: "call", call: b.type.slice(OP_PREFIX.length), ...args(b) };
   throw new Error(`Unknown statement block: ${b.type}`);
 }
@@ -165,6 +168,8 @@ function fromStatement(s: Stmt): BlockJson {
       return { ...base, type: "ab_change", fields: { VAR: s.var }, inputs: { BY: numberInput(s.by) } };
     case "call":
       return { ...base, type: OP_PREFIX + s.call, inputs: callInputs(s.args) };
+    case "again":
+      return { ...base, type: AGAIN + s.args.length, inputs: callInputs(s.args) };
   }
 }
 

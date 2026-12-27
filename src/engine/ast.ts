@@ -23,9 +23,21 @@ export type Stmt =
   | { id?: string; do: "if"; cond: Expr; then: Stmt[]; else?: Stmt[] }
   | { id?: string; do: "set"; var: string; value: Expr }
   | { id?: string; do: "change"; var: string; by: Expr }
-  | { id?: string; do: "call"; call: string; args?: Expr[] };
+  | { id?: string; do: "call"; call: string; args?: Expr[] }
+  /** Runs the whole program again with other values: recursion. */
+  | { id?: string; do: "again"; args: Expr[] };
 
 export type Program = Stmt[];
+
+/**
+ * A value the program is given. With these, a program is a function called
+ * `solve`: each call has its own variables, and `again` calls it once more.
+ */
+export interface Param {
+  name: string;
+  /** Its value in the first call. */
+  start: Expr;
+}
 
 export const ARITHMETIC_OPS: readonly ArithmeticOp[] = ["+", "-", "*", "/"];
 export const COMPARE_OPS: readonly CompareOp[] = ["<", "<=", "==", "!=", ">=", ">"];

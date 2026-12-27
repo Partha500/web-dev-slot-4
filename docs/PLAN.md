@@ -28,5 +28,6 @@
 - [x] Sync revision dates and activity between devices
 - [x] Level pack 2, contest patterns: running totals, two pointers, binary search, insertion sort, sliding window
 - [x] Notes under the seats and level pack 3: prefix sums, range sums, pivot, frequency count, difference array
-- [ ] More contest patterns: merge step, recursion, simple dynamic programming on the notes
+- [x] Level pack 7: dynamic programming on the notes
+- [x] Level pack 8: recursion, merge step, merge sort
 - [ ] Visual level editor

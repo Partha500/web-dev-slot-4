@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Expr, Program } from "./ast";
+import type { Expr, Param, Program } from "./ast";
 import { generate } from "./codegen";
 import { run } from "./interpreter";
 import { row } from "./worlds/row";
@@ -15,14 +15,14 @@ const bubble: Program = [
 ];
 
 /** Runs generated JavaScript with the same operations the game has. */
-function runJs(program: Program, values: number[]): number[] {
+function runJs(program: Program, values: number[], params?: Param[]): number[] {
   const seats = [...values];
   const api = {
     students: () => seats.length,
     bigger: (a: number, b: number) => seats[a - 1] > seats[b - 1],
     swap: (a: number, b: number) => void ([seats[a - 1], seats[b - 1]] = [seats[b - 1], seats[a - 1]]),
   };
-  new Function(...Object.keys(api), generate(program, "javascript"))(...Object.values(api));
+  new Function(...Object.keys(api), generate(program, "javascript", params))(...Object.values(api));
   return seats;
 }
 
@@ -60,6 +60,26 @@ describe("code export", () => {
     const values = [5, 2, 9, 1, 7];
     const game = run(bubble, row, { values }).end.seats.map((s) => s.value);
     expect(runJs(bubble, values)).toEqual(game);
+  });
+
+  it("turns recursion into a function that calls itself", () => {
+    const [lo, hi]: Expr[] = [{ var: "lo" }, { var: "hi" }];
+    const params: Param[] = [{ name: "lo", start: 1 }, { name: "hi", start: { call: "students" } }];
+    // Quicksort: `m` must belong to each call, or the second half goes wrong.
+    const quick: Program = [{ do: "if", cond: { op: "<", a: lo, b: hi }, then: [
+      { do: "set", var: "m", value: lo },
+      { do: "count", var: "i", from: { op: "+", a: lo, b: 1 }, to: hi, body: [
+        { do: "if", cond: { call: "bigger", args: [lo, i] }, then: [{ do: "change", var: "m", by: 1 }, { do: "call", call: "swap", args: [{ var: "m" }, i] }] }] },
+      { do: "call", call: "swap", args: [lo, { var: "m" }] },
+      { do: "again", args: [lo, { op: "-", a: { var: "m" }, b: 1 }] },
+      { do: "again", args: [{ op: "+", a: { var: "m" }, b: 1 }, hi] }] }];
+    const values = [5, 2, 9, 1, 7, 3];
+    expect(run(quick, row, { values }, { params }).end.seats.map((s) => s.value)).toEqual([1, 2, 3, 5, 7, 9]);
+    expect(runJs(quick, values, params)).toEqual([1, 2, 3, 5, 7, 9]);
+
+    const small: Program = [{ do: "if", cond: { op: "<", a: lo, b: hi }, then: [{ do: "change", var: "x", by: 1 }, { do: "again", args: [{ op: "+", a: lo, b: 1 }, hi] }] }];
+    expect(generate(small, "python", params)).toBe(["def solve(lo, hi):", "    x = 0", "    if lo < hi:", "        x += 1", "        solve(lo + 1, hi)", "", "solve(1, students())"].join("\n"));
+    expect(generate(small, "cpp", params)).toBe(["void solve(int lo, int hi) {", "  int x = 0;", "  if (lo < hi) {", "    x += 1;", "    solve(lo + 1, hi);", "  }", "}", "", "solve(1, students());"].join("\n"));
   });
 
   it("adds brackets only where they are needed", () => {

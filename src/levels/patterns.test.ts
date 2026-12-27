@@ -36,6 +36,12 @@ const slow: [string, string, Program, ("looks" | "actions")?][] = [
     { do: "count", var: "r", from: 1, to: { call: "ranges" }, body: [
       { do: "count", var: "i", from: start(v("r")), to: end(v("r")), body: [
         { do: "call", call: "note", args: [v("i"), plus({ call: "note_at", args: [v("i")] }, 1)] }] }] }], "actions"],
+  ["two-lines-one", "counting the smaller numbers for every student", [
+    { do: "count", var: "i", from: 1, to: n, body: [
+      { do: "set", var: "a", value: 1 },
+      { do: "count", var: "b", from: 1, to: n, body: [
+        { do: "if", cond: { op: "or", a: { call: "bigger", args: [v("i"), v("b")] }, b: { op: "and", a: { op: "<", a: v("b"), b: v("i") }, b: { not: { call: "bigger", args: [v("b"), v("i")] } } } }, then: [{ do: "change", var: "a", by: 1 }] }] },
+      { do: "call", call: "note", args: [v("a"), at(v("i"))] }] }]],
   ["halve-it", "checking one by one", [
     { do: "set", var: "lo", value: 1 },
     { do: "while", cond: { op: "!=", a: at(v("lo")), b: target }, body: [{ do: "set", var: "lo", value: plus(v("lo"), 1) }] },

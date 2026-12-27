@@ -1,0 +1,68 @@
+{
+  "title": "Split and merge",
+  "concept": "Merge sort",
+  "difficulty": "hard",
+  "story": "You can merge two sorted halves. But who sorts the halves? Your own program does.",
+  "task": "Sort the row. Your program gets the seats lo to hi. A merge block is ready for you.",
+  "hints": [
+    "One student alone is always in order. So only do something if lo < hi.",
+    "Remember the middle: mid = (lo + hi) ÷ 2. Then solve again from lo to mid, and again from mid + 1 to hi.",
+    "Now both halves are in order. Merge seats lo to hi, after both calls."
+  ],
+  "lesson": {
+    "idea": "Merge sort: split in half, let the same function sort both halves, then merge them.",
+    "time": "O(n log n)",
+    "spot": "Divide and conquer: two halves can be solved alone, and joining their answers is cheap.",
+    "trap": "Merging before both halves are sorted, or using mid for both halves. The second one starts at mid + 1.",
+    "quiz": [
+      {
+        "q": "How often can you halve 1,000 items until one is left?",
+        "options": ["About 10 times", "500 times", "1,000 times"],
+        "answer": 0,
+        "why": "2¹⁰ is 1,024. So there are about 10 levels, with n work on each."
+      },
+      {
+        "q": "What is its worst case?",
+        "options": ["O(n log n), always", "O(n²)", "O(n)"],
+        "answer": 0,
+        "why": "It always splits in the middle, whatever the order. Quicksort can fall to O(n²)."
+      },
+      {
+        "q": "What does it cost that swapping sorts don’t?",
+        "options": ["O(n) extra memory", "More comparisons", "It isn’t stable"],
+        "answer": 0,
+        "why": "Merging needs a second place to write to, like the notes in the last level."
+      }
+    ]
+  },
+  "world": "row",
+  "blocks": ["if", "again", "set", "var", "compare", "math"],
+  "ops": ["merge"],
+  "vars": ["lo", "hi", "mid"],
+  "params": [{ "name": "lo", "start": 1 }, { "name": "hi", "start": { "call": "students" } }],
+  "goal": { "type": "sorted" },
+  "tests": [
+    { "input": { "values": [6, 3, 8, 1, 7, 2, 5, 4] } },
+    { "input": { "values": [9, 8, 7, 6, 5, 4, 3, 2, 1] } },
+    { "input": { "values": [2, 1, 3] } },
+    { "input": { "values": [5, 2, 5, 1, 2] } }
+  ],
+  "solution": [
+    {
+      "do": "if",
+      "cond": { "op": "<", "a": { "var": "lo" }, "b": { "var": "hi" } },
+      "then": [
+        {
+          "do": "set",
+          "var": "mid",
+          "value": { "op": "/", "a": { "op": "+", "a": { "var": "lo" }, "b": { "var": "hi" } }, "b": 2 }
+        },
+        { "do": "again", "args": [{ "var": "lo" }, { "var": "mid" }] },
+        { "do": "again", "args": [{ "op": "+", "a": { "var": "mid" }, "b": 1 }, { "var": "hi" }] },
+        { "do": "call", "call": "merge", "args": [{ "var": "lo" }, { "var": "hi" }] }
+      ]
+    }
+  ],
+  "stars": { "blocks": 5, "steps": 24 },
+  "starter": []
+}

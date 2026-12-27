@@ -35,6 +35,7 @@ The `lesson` is what players keep: write the idea in one or two sentences, a rea
 | `story`, `task` | The scene, and what to do in one line |
 | `hints` | One to four, from a nudge to nearly the answer |
 | `blocks`, `ops`, `vars` | General blocks, world blocks and variables in the toolbox |
+| `params` | Optional. Makes the program a function that can call itself, with one or two values |
 | `goal` | What solved means |
 | `tests` | The first is on screen, the rest are secret |
 | `starter` | Blocks already in place |

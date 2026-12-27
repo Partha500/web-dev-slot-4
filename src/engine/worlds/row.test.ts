@@ -66,6 +66,31 @@ describe("answers and pairs", () => {
   });
 });
 
+describe("merging", () => {
+  const merge = (values: number[], from: number, to: number) => row.ops.find((o) => o.name === "merge")!.run(row.create({ values }), [from, to]);
+  const values = (r: ReturnType<typeof merge>) => r.state.seats.map((s) => s.value);
+
+  it.each([
+    [[2, 5, 1, 9], 1, 4, [1, 2, 5, 9]],
+    [[9, 2, 5, 1, 0], 2, 4, [9, 1, 2, 5, 0]],
+    [[3, 1], 1, 2, [1, 3]],
+    [[3, 1], 2, 2, [3, 1]],
+  ])("%j from seat %i to %i", (start, from, to, want) => expect(values(merge(start, from, to))).toEqual(want));
+
+  it("only merges: halves that aren't in order stay wrong", () => {
+    expect(values(merge([4, 1, 3, 2], 1, 4))).toEqual([3, 2, 4, 1]);
+  });
+
+  it("keeps equal numbers in their order", () => {
+    expect(merge([5, 5], 1, 2).state.seats.map((s) => s.id)).toEqual([0, 1]);
+  });
+
+  it("refuses seats that make no sense", () => {
+    expect(() => merge([1, 2], 2, 1)).toThrow("comes after");
+    expect(() => merge([1, 2], 1, 3)).toThrow("no seat 3");
+  });
+});
+
 describe("notes and ranges", () => {
   const start = row.create({ values: [3, 1, 3], notes: true, ranges: [[1, 2], [2, 3]] });
   const run = (s: typeof start, name: string, ...args: number[]) => row.ops.find((o) => o.name === name)!.run(s, args);
@@ -79,6 +104,7 @@ describe("notes and ranges", () => {
     ["no-neighbours", [1, 5], [1, 5]],
     ["growing", [3, 1, 4, 1, 5], [1, 1, 2, 1, 3]],
     ["growing", [5, 5, 9, 2, 6], [1, 1, 2, 1, 2]],
+    ["merged", [2, 10, 1, 9], [1, 2, 9, 10]],
   ] as const)("knows the notes for %s in %j", (what, values, want) => {
     const empty = row.create({ values: [...values], notes: true });
     const full = want.reduce((s, n, i) => run(s, "note", i + 1, n).state, empty);

@@ -1,4 +1,4 @@
-import type { Expr, Program, Stmt } from "./ast";
+import type { Expr, Param, Program, Stmt } from "./ast";
 import { type OpResult, type Value, type World, WorldError } from "./world";
 
 /** One moment of a run. The player can move back and forth between these. */
@@ -12,6 +12,8 @@ export interface Frame<S> {
   /** World state after this moment. */
   state: S;
   vars: Readonly<Record<string, number>>;
+  /** Calls that are open, in levels with recursion. */
+  calls?: number;
 }
 
 export type StopReason = "too-long" | "hole" | "type" | "math" | "world";
@@ -36,9 +38,11 @@ export interface RunResult<S> {
 export interface RunLimits {
   /** Hard stop for loops that never end. */
   maxFrames: number;
+  /** Most calls that may be open at the same time. */
+  maxCalls: number;
 }
 
-export const DEFAULT_LIMITS: RunLimits = { maxFrames: 4000 };
+export const DEFAULT_LIMITS: RunLimits = { maxFrames: 4000, maxCalls: 50 };
 
 class Stop extends Error {
   constructor(readonly detail: RunError) {
@@ -54,8 +58,9 @@ export function run<Input, S, Goal>(
   program: Program,
   world: World<Input, S, Goal>,
   input: Input,
-  limits: RunLimits = DEFAULT_LIMITS,
+  { params = [], ...given }: Partial<RunLimits> & { params?: readonly Param[] } = {},
 ): RunResult<S> {
+  const limits = { ...DEFAULT_LIMITS, ...given };
   const start = world.create(input);
   const ops = new Map(world.ops.map((op) => [op.name, op]));
   const frames: Frame<S>[] = [];
@@ -63,6 +68,7 @@ export function run<Input, S, Goal>(
   let vars: Record<string, number> = {};
   let steps = 0;
   let actions = 0;
+  let calls = 0;
   // Loops with empty bodies, or whose condition is free, record few frames.
   // Counting every evaluation as well keeps those bounded too.
   let ticks = 0;
@@ -79,7 +85,7 @@ export function run<Input, S, Goal>(
   }
 
   function record(kind: Frame<S>["kind"], blockId?: string, op?: string, focus: number[] = []) {
-    frames.push({ kind, blockId, op, focus, state, vars });
+    frames.push({ kind, blockId, op, focus, state, vars, ...(params.length && { calls }) });
   }
 
   function call(node: { id?: string; call: string; args?: Expr[] }, parentId?: string): Value | undefined {
@@ -208,12 +214,31 @@ export function run<Input, S, Goal>(
       case "call":
         call(s);
         return;
+      case "again": {
+        const values = params.map((_, i) => num(s.args[i] ?? { hole: true }, s.id));
+        const mine = vars;
+        solve(values, s.id);
+        // Back in this call, with its own variables.
+        vars = mine;
+        record("block", s.id);
+        return;
+      }
     }
+  }
+
+  /** One call of the program, with variables of its own. */
+  function solve(values: number[], blockId?: string) {
+    if (calls >= limits.maxCalls) stop("too-long", "It calls itself forever! An “if” has to say when to stop.", blockId);
+    calls += 1;
+    vars = Object.fromEntries(params.map((p, i) => [p.name, values[i]]));
+    if (params.length) record("block", blockId);
+    block(program);
+    calls -= 1;
   }
 
   let error: RunError | undefined;
   try {
-    block(program);
+    solve(params.map((p) => num(p.start)));
   } catch (e) {
     if (!(e instanceof Stop)) throw e;
     error = e.detail;

@@ -11,7 +11,7 @@ import type { LevelFile } from "./schema";
 type AnyWorld = World<unknown, unknown, unknown>;
 export const worldOf = (id: WorldId): AnyWorld => worlds[id];
 
-export const judgeLevel = (level: Pick<LevelFile, "world" | "goal" | "tests">, program: Program) =>
-  judge(program, worldOf(level.world), level.goal, level.tests);
+export const judgeLevel = (level: Pick<LevelFile, "world" | "goal" | "tests" | "params">, program: Program) =>
+  judge(program, worldOf(level.world), level.goal, level.tests, level.params);
 
 export const startState = (level: Pick<LevelFile, "world" | "tests">, test = 0) => worldOf(level.world).create(level.tests[test].input);

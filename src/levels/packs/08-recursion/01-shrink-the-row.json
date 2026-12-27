@@ -1,0 +1,65 @@
+{
+  "title": "Shrink the row",
+  "concept": "Recursion",
+  "difficulty": "medium",
+  "story": "You know this one: mirror the row. But today there are no loops. Your program gets two seats, lo and hi, and it may call itself.",
+  "task": "Turn the whole row around. Your program can solve a smaller row by itself.",
+  "hints": [
+    "Swap the students at lo and hi. Now the two ends are right, and only the row between them is left.",
+    "That smaller row goes from lo + 1 to hi − 1. Let “solve again” do it.",
+    "Put everything inside “if lo < hi”. Otherwise it never stops calling itself."
+  ],
+  "lesson": {
+    "idea": "Recursion: do a little, then let the same function solve the smaller rest. A base case says when nothing is left to do.",
+    "time": "O(n)",
+    "spot": "After one step, the same problem is left, only smaller.",
+    "trap": "No base case, or a call that doesn’t get smaller. In C++ that ends in a stack overflow.",
+    "quiz": [
+      {
+        "q": "What is the base case here?",
+        "options": ["lo is not smaller than hi", "lo is 1", "hi is the last seat"],
+        "answer": 0,
+        "why": "With one student or none between the ends, nothing is left to swap."
+      },
+      {
+        "q": "What happens if you call solve(lo, hi) again without changing anything?",
+        "options": ["It never ends", "It mirrors the row twice", "Nothing"],
+        "answer": 0,
+        "why": "The problem has to get smaller with each call."
+      },
+      {
+        "q": "How many calls are open at the same time for n students?",
+        "options": ["About n / 2", "1", "n²"],
+        "answer": 0,
+        "why": "Each call takes two seats away. Open calls use memory, on the call stack."
+      }
+    ]
+  },
+  "world": "row",
+  "blocks": ["if", "again", "var", "compare", "math"],
+  "ops": ["swap"],
+  "vars": ["lo", "hi"],
+  "params": [{ "name": "lo", "start": 1 }, { "name": "hi", "start": { "call": "students" } }],
+  "goal": { "type": "reversed" },
+  "tests": [
+    { "input": { "values": [1, 2, 3, 4, 5, 6] } },
+    { "input": { "values": [4, 9, 2, 7, 1] } },
+    { "input": { "values": [8, 3] } },
+    { "input": { "values": [5, 1, 1, 8, 2, 9, 3, 7, 4] } }
+  ],
+  "solution": [
+    {
+      "do": "if",
+      "cond": { "op": "<", "a": { "var": "lo" }, "b": { "var": "hi" } },
+      "then": [
+        { "do": "call", "call": "swap", "args": [{ "var": "lo" }, { "var": "hi" }] },
+        {
+          "do": "again",
+          "args": [{ "op": "+", "a": { "var": "lo" }, "b": 1 }, { "op": "-", "a": { "var": "hi" }, "b": 1 }]
+        }
+      ]
+    }
+  ],
+  "stars": { "blocks": 3, "steps": 12 },
+  "starter": []
+}

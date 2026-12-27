@@ -44,7 +44,7 @@ export type RowGoal =
   | { type: "picked"; what: "biggest" | "target" | "balance" }
   | { type: "pair" }
   | { type: "answer"; what: "sum" | "best-three" }
-  | { type: "notes"; what: "running-total" | "counts" | "coverage" | "ways" | "no-neighbours" | "growing" }
+  | { type: "notes"; what: "running-total" | "counts" | "coverage" | "ways" | "no-neighbours" | "growing" | "merged" }
   | { type: "ranges" };
 
 /** Ways to walk to each seat from seat 1, moving one or two seats at a time. */
@@ -128,6 +128,23 @@ const ops: WorldOp<RowState>[] = [
       const j = seat(state, b);
       if (i === j) throw new WorldError("Pick two different students.", [i]);
       return { state: { ...look(state, [i, j]), picked: i, partner: j }, focus: [i, j] };
+    },
+  },
+  {
+    name: "merge",
+    label: "merge seats %1 to %2",
+    tooltip: "Both halves of these seats must be in order already. Puts them together in order.",
+    kind: "action",
+    args: [{ name: "first", default: 1 }, { name: "last", default: 2 }],
+    run(state, [from, to]) {
+      const [i, j] = [seat(state, from), seat(state, to)];
+      if (i > j) throw new WorldError(`Seat ${from} comes after seat ${to}.`, [i, j]);
+      // The halves are split like (first + last) ÷ 2, with the middle seat on the left.
+      const middle = Math.floor((from + to) / 2);
+      const [left, right] = [state.seats.slice(i, middle), state.seats.slice(middle, j + 1)];
+      const merged: Student[] = [];
+      while (left.length || right.length) merged.push((!right.length || (left.length && left[0].value <= right[0].value) ? left : right).shift()!);
+      return { state: { ...state, seats: state.seats.toSpliced(i, merged.length, ...merged) }, focus: merged.map((_, k) => i + k) };
     },
   },
   answerOp(),
@@ -294,7 +311,7 @@ export const row: World<RowInput, RowState, RowGoal> = {
         return { ok: false, message: `${a} + ${b} is ${a + b}, but ${end.target} was wanted.`, focus: [end.picked, end.partner] };
       }
       case "notes": {
-        const known = { ways: () => ways(values.length), "no-neighbours": () => apart(values), growing: () => growing(values) };
+        const known = { ways: () => ways(values.length), "no-neighbours": () => apart(values), growing: () => growing(values), merged: () => values.toSorted((a, b) => a - b) };
         const want = goal.what in known ? known[goal.what as keyof typeof known]() : values.map((_, i) => {
           if (goal.what === "running-total") return sum(values.slice(0, i + 1));
           if (goal.what === "counts") return values.filter((v) => v === i + 1).length;

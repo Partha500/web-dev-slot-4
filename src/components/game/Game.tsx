@@ -244,7 +244,7 @@ export function Game({ level, revise = false }: { level: Level; revise?: boolean
         </div>
       </Dialog>
       <Dialog open={open === "code"} title="Your blocks as code" onClose={() => setOpen(null)}>
-        {open === "code" && <CodeView program={code} />}
+        {open === "code" && <CodeView program={code} params={level.params} />}
       </Dialog>
       <Dialog open={open === "clear"} title="Start over?" onClose={() => setOpen(null)}>
         <p className="text-muted">No block is selected. Do you want to clear this level and go back to its first blocks? Your stars stay.</p>

@@ -1,6 +1,6 @@
 import type { World } from "@/engine/world";
 import type { Level } from "@/levels/types";
-import { type BlockJson, numberShadow, OP_PREFIX } from "./convert";
+import { AGAIN, type BlockJson, numberShadow, OP_PREFIX } from "./convert";
 
 const shadows = (values: Record<string, number>): BlockJson["inputs"] =>
   Object.fromEntries(Object.entries(values).map(([name, n]) => [name, { shadow: numberShadow(n) }]));
@@ -15,7 +15,7 @@ const DEFAULTS: Record<string, Record<string, number>> = {
 };
 
 /** The blocks a level offers: what the world can do first, then logic. */
-export function toolboxBlocks(level: Pick<Level, "blocks" | "ops" | "vars">, world: World<never, never, never>): BlockJson[] {
+export function toolboxBlocks(level: Pick<Level, "blocks" | "ops" | "vars" | "params">, world: World<never, never, never>): BlockJson[] {
   const ops = level.ops.map((name): BlockJson => {
     const op = world.ops.find((o) => o.name === name);
     if (!op) throw new Error(`World "${world.id}" has no operation "${name}".`);
@@ -24,6 +24,7 @@ export function toolboxBlocks(level: Pick<Level, "blocks" | "ops" | "vars">, wor
   const logic = level.blocks.flatMap((name): BlockJson[] => {
     // One ready-made block for each variable saves opening a menu.
     if (name === "var") return level.vars.map((v) => ({ type: "ab_var", fields: { VAR: v } }));
+    if (name === "again") return [{ type: AGAIN + (level.params?.length ?? 1), inputs: shadows({ ARG0: 1, ...(level.params?.length === 2 && { ARG1: 1 }) }) }];
     const uses = name === "count" || name === "set" || name === "change";
     return [{ type: `ab_${name}`, inputs: shadows(DEFAULTS[name] ?? {}), ...(uses ? { fields: { VAR: level.vars.at(name === "set" ? -1 : 0) ?? "i" } } : {}) }];
   });

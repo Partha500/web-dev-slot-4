@@ -21,6 +21,10 @@ blocks ──convert──▶ program ──interpreter──▶ frames ──pl
 
 Add an entry to `ops` in a world, such as `src/engine/worlds/row.ts`. Its `label` becomes the block's text. Return a new state, never change the old one, and throw `WorldError` with a friendly message for impossible requests. List its name under `ops` in a level to use it.
 
+## Recursion
+
+A level with `params` turns the program into a function called `solve`. The `again` block calls it once more. Each call has its own variables, and the interpreter puts the caller's back when it returns. At most 50 calls can be open. The scene shows how many are.
+
 ## Add a world
 
 There are four: `row` (students in seats, with optional notes under them and ranges to ask about), `canteen` (a queue, a stack and a table), `campus` (a map of rooms with a queue) and `city` (places, roads with lengths, and open places as a priority queue). For problems that fit none of them:
