@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { accountsOpen } from "@/lib/platform";
+import { readText } from "@/server/body";
 import { currentUser, serverDb, userDb } from "@/server/db";
 import { MAX_BODY, tooDeep, verify } from "@/server/verify";
 
@@ -9,22 +10,6 @@ const bodySchema = z.strictObject({
 });
 
 const problem = (status: number, text: string) => NextResponse.json({ problem: text }, { status });
-
-/** Stops reading as soon as it is too long. */
-async function readText(request: NextRequest, max: number): Promise<string | null> {
-  const reader = request.body?.pipeThrough(new TextDecoderStream()).getReader();
-  let text = "";
-  while (reader) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    text += value;
-    if (text.length > max) {
-      await reader.cancel();
-      return null;
-    }
-  }
-  return text;
-}
 
 /** Takes winning programs, runs them again and saves the results. */
 export async function POST(request: NextRequest) {

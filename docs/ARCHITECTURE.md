@@ -57,6 +57,7 @@ Playing never needs one. `src/lib/progress.ts` keeps everything in the browser, 
 | --- | --- |
 | Sign in | `/auth/sign-in` → GitHub → Supabase → `/auth/callback` sets the session cookie |
 | Win a level | Browser sends the **program** to `/api/solves`. The server runs it with the same engine and saves the score it got itself |
+| Revise on another device | The browser sends its revision dates and active days to `/api/sync` and gets the merged result back. The newest change to a level wins, because forgetting counts too |
 | Ranking | Database views, read by pages that are cached for a minute |
 | News and events | An admin writes them at `/admin`. Publishing refreshes the cached pages right away |
 | Push | The admin sends an announcement once. The server encrypts it for each device, and devices that no longer exist are removed |
@@ -65,6 +66,7 @@ Rules to keep:
 
 - **Database rights:** every table has row level security from its first migration, with a test that tries to break it in `supabase/platform.test.ts`. Tables start with no rights at all.
 - **The secret key** skips those rules. Only `serverDb()` uses it, and only for scores, devices and marking a push as sent.
+- **Revision dates** are private. Only the server's `sync_progress` function touches them, for the player who is signed in.
 - **Admins** are a separate table that no request can change. Every action checks again on the server; hiding a button is not protection.
 - **Events** count only results made while they run, so everyone starts from zero.
 - **Limits:** 500 checked solutions a day for each player, 60,000 characters a request, 10 devices.

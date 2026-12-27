@@ -70,6 +70,10 @@ describe("nobody can give themselves", () => {
     ["runs", `select public.count_runs('${ANA}', -5)`],
     ["event points", `insert into public.event_solves values (1, '${ANA}', 'x', 3, 999)`],
     ["activity", `insert into public.activity values ('${ANA}')`],
+    ["easier revision dates", `insert into public.reviews values ('${ANA}', 'x', 5, now(), 1)`],
+    ["a look at what others forgot", "select * from public.reviews"],
+    ["a look at when others practise", "select * from public.practice_days"],
+    ["a sync past the server", `select public.sync_progress('${ANA}', '{}', '{}')`],
     ["admin rights", `insert into public.admins values ('${ANA}')`],
     ["a look at who the admins are", "select * from public.admins"],
     ["a new event", "insert into public.events (slug, title, blurb, level_slugs, starts_at, ends_at) values ('abc', 'abc', 'abc', '{x}', now(), now() + interval '1 day')"],
@@ -105,6 +109,30 @@ describe("scores", () => {
     await db.exec(`insert into public.activity (user_id, runs) values ('${ANA}', 500)`);
     expect(await as("server", `select public.count_runs('${ANA}', 1) ok`)).toEqual([{ ok: false }]);
     expect(await as("server", `select public.count_runs('${BEN}', 5) ok`)).toEqual([{ ok: true }]);
+  });
+});
+
+describe("sync", () => {
+  type Shared = { reviews: Record<string, { step: number; due: string; at: number }>; days: Record<string, number> };
+  const sync = async (user: string, reviews: object = {}, days: object = {}) =>
+    (await as<{ r: Shared }>("server", `select public.sync_progress('${user}', '${JSON.stringify(reviews)}', '${JSON.stringify(days)}') r`))[0].r;
+  const review = (step: number, at: number) => ({ step, due: "2026-12-30", at });
+
+  it("gives every device what the others know", async () => {
+    await sync(ANA, { a: review(1, 100) }, { "2026-12-20": 3 });
+    expect(await sync(ANA, { b: review(0, 50) }, { "2026-12-21": 1 })).toEqual({ reviews: { a: review(1, 100), b: review(0, 50) }, days: { "2026-12-20": 3, "2026-12-21": 1 } });
+    expect(await sync(BEN)).toEqual({ reviews: {}, days: {} });
+  });
+
+  it("lets the newest change win, even when that was forgetting", async () => {
+    await sync(ANA, { a: review(3, 100) }, { "2026-12-20": 5 });
+    expect((await sync(ANA, { a: review(0, 200) })).reviews.a).toEqual(review(0, 200));
+    expect(await sync(ANA, { a: review(3, 100) }, { "2026-12-20": 2 })).toEqual({ reviews: { a: review(0, 200) }, days: { "2026-12-20": 5 } });
+  });
+
+  it("doesn't let a clock that is ahead win forever", async () => {
+    const future = Date.now() + 1e10;
+    expect((await sync(ANA, { a: review(1, future) })).reviews.a.at).toBeLessThan(future - 1e9);
   });
 });
 
@@ -154,8 +182,9 @@ it("gives admins their numbers", async () => {
 it("deleting an account deletes everything about it", async () => {
   await solve(ANA, "a", 30);
   await as(ANA, `insert into public.push_subscriptions values ('https://x', '${ANA}', 'k', 'a')`);
+  await as("server", `select public.sync_progress('${ANA}', '{"a":{"step":1,"due":"2026-12-30","at":1}}', '{"2026-12-20":1}')`);
   await db.exec(`delete from auth.users where id = '${ANA}'`);
-  for (const t of ["solves", "activity", "push_subscriptions"]) expect(await as("server", `select * from public.${t}`)).toEqual([]);
+  for (const t of ["solves", "activity", "push_subscriptions", "reviews", "practice_days"]) expect(await as("server", `select * from public.${t}`)).toEqual([]);
 });
 
 it("has row level security on every table", async () => {

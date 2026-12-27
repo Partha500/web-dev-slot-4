@@ -25,7 +25,7 @@
 - [x] City world and level pack 6: Dijkstra, last to hear, rebuilding the path
 - [x] Profiles with activity, streaks, titles and badges
 - [x] Sign-in, leaderboards, events, news, push and an admin page (needs the keys from [SETUP](SETUP.md) to go live)
-- [ ] Sync revision dates and activity between devices
+- [x] Sync revision dates and activity between devices
 - [x] Level pack 2, contest patterns: running totals, two pointers, binary search, insertion sort, sliding window
 - [x] Notes under the seats and level pack 3: prefix sums, range sums, pivot, frequency count, difference array
 - [ ] More contest patterns: merge step, recursion, simple dynamic programming on the notes

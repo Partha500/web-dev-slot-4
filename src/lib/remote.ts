@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { Program } from "@/engine/ast";
 import { accountsOpen, type Me, type News } from "./platform";
-import { getSaved, markSent, setOwner } from "./progress";
+import { applyShared, applyStars, getSaved, markSent, setOwner, type Shared } from "./progress";
 
 const RETRIES = [5_000, 20_000, 60_000];
 
@@ -41,7 +41,10 @@ function remote<T>(url: string, fallback: T, arrived?: (value: T) => void) {
   return { get: () => value, set, load, use: () => useSyncExternalStore(subscribe, () => value, () => undefined) };
 }
 
-const me = remote<Me | null>("/api/me", null, (m) => setOwner(m?.id ?? null));
+const me = remote<Me | null>("/api/me", null, (m) => {
+  setOwner(m?.id ?? null);
+  if (m) applyStars(m.id, m.stars);
+});
 const news = remote<News>("/api/news", { announcements: [], events: [] });
 
 /** The signed-in player, or null for guests. */
@@ -74,5 +77,26 @@ export function sendWins() {
       markSent(sent);
     }
     if (slugs.length) await me.load();
+  });
+}
+
+/** Shares revision dates and active days with the player's other devices. If it fails, the next win or visit tries again. */
+export function syncProgress() {
+  if (!accountsOpen) return;
+  sending = sending.then(async () => {
+    const player = me.get()?.id;
+    if (!player) return;
+    const { reviews, days } = getSaved();
+    const body = {
+      player,
+      reviews: Object.fromEntries(Object.entries(reviews).map(([slug, { step, due, at = 0 }]) => [slug, { step, due, at }])),
+      days,
+    };
+    try {
+      const answer = await fetch("/api/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (answer.ok) applyShared(player, { reviews, days }, (await answer.json()) as Shared);
+    } catch {
+      // Offline. Everything is still saved here.
+    }
   });
 }

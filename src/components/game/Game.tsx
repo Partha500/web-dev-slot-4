@@ -9,7 +9,7 @@ import { judgeLevel, startState } from "@/levels/play";
 import type { Level } from "@/levels/types";
 import { Player } from "@/lib/player";
 import { markForgotten, recordRun } from "@/lib/progress";
-import { sendWins, useMe } from "@/lib/remote";
+import { sendWins, syncProgress, useMe } from "@/lib/remote";
 import { isDue } from "@/lib/review";
 import { pointsFor, shortDate } from "@/lib/stats";
 import { useSaved, useToday } from "@/lib/useSaved";
@@ -97,7 +97,10 @@ export function Game({ level, revise = false }: { level: Level; revise?: boolean
     if (program.length) {
       recordRun({ slug: level.slug, passed, stars: earned, blocks, steps }, program, revise && !peeked ? "remembered" : "solved");
     }
-    if (passed) sendWins();
+    if (passed) {
+      sendWins();
+      syncProgress();
+    }
     startWith.current = how;
     const gained = Math.max(0, pointsFor(level.difficulty, earned) - pointsFor(level.difficulty, best));
     setRun({ program, judgement, test: 0, gained, firstWin: passed && best === 0 });
@@ -230,6 +233,7 @@ export function Game({ level, revise = false }: { level: Level; revise?: boolean
             type="button"
             onClick={() => {
               markForgotten(level.slug);
+              syncProgress();
               setPeeked(true);
               setOpen("lesson");
             }}

@@ -11,6 +11,8 @@ export interface Review {
   step: number;
   /** Day it should be repeated. */
   due: string;
+  /** When it last changed, in milliseconds since 1970. Missing in progress saved before devices were synced. */
+  at?: number;
 }
 
 export type Reviews = Readonly<Record<string, Review>>;
@@ -24,6 +26,13 @@ export function schedule(old: Review | undefined, outcome: Outcome, today: strin
   if (outcome === "solved" || old.due > today) return old;
   const step = Math.min(old.step + 1, BREAKS.length - 1);
   return { step, due: addDays(today, BREAKS[step]) };
+}
+
+/** The review to keep when two devices disagree: the newest, because forgetting counts too. */
+export function newer(a: Review | undefined, b: Review): Review {
+  if (!a) return b;
+  const [x, y] = [a.at ?? 0, b.at ?? 0];
+  return y > x || (y === x && b.step > a.step) ? b : a;
 }
 
 export const isDue = (r: Review | undefined, today: string) => r !== undefined && r.due <= today;

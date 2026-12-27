@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { sendWins, useMe } from "@/lib/remote";
+import { sendWins, syncProgress, useMe } from "@/lib/remote";
 import { isDue } from "@/lib/review";
 import { useUnread } from "@/lib/unread";
 import { useSaved, useToday } from "@/lib/useSaved";
@@ -26,7 +26,9 @@ export function SiteNav() {
   const due = today ? Object.values(reviews).filter((r) => isDue(r, today)).length : 0;
 
   useEffect(() => {
-    if (me) sendWins();
+    if (!me) return;
+    sendWins();
+    syncProgress();
     // Only when a player signs in, not each time their numbers change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me?.id]);

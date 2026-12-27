@@ -50,6 +50,24 @@ test("a guest's wins move to their account, and count for everyone to see", asyn
   await expect(page.getByText("Newcomer")).toBeVisible();
 });
 
+test("a second device knows what to revise", async ({ page, browser }) => {
+  const name = unique("two");
+  await signIn(page, name);
+  const synced = page.waitForResponse("**/api/sync");
+  await winLevelOne(page);
+  expect((await synced).ok()).toBe(true);
+  await expect(page.getByText("+30 points")).toBeVisible();
+
+  const context = await browser.newContext();
+  const phone = await context.newPage();
+  await signIn(phone, name);
+  await expect(phone.getByRole("heading", { name: "What you remember" })).toBeVisible();
+  await expect(phone.getByRole("img", { name: "Memory: Fresh" })).toBeVisible();
+  await phone.goto("/");
+  await expect(phone.getByText("Up next")).toBeVisible();
+  await context.close();
+});
+
 test("the server doesn't take a player's word for it", async ({ page }) => {
   const send = (data: unknown) => page.request.post("/api/solves", { data });
   const wrong = { solutions: [{ slug: "seat-sort", program: [{ do: "call", call: "swap", args: [1, 2] }] }] };
@@ -57,6 +75,8 @@ test("the server doesn't take a player's word for it", async ({ page }) => {
   expect((await send(wrong)).status()).toBe(401);
   await signIn(page, unique("cheat"));
   expect(await (await send(wrong)).json()).toEqual({ saved: {} });
+  const someoneElse = { player: "00000000-0000-4000-8000-000000000000", reviews: {}, days: {} };
+  expect((await page.request.post("/api/sync", { data: someoneElse })).status()).toBe(409);
   expect((await send({ solutions: [{ slug: "seat-sort", program: [], points: 999 }] })).status()).toBe(400);
   expect((await page.request.post("/api/push", { data: { endpoint: "https://169.254.169.254/", keys: { p256dh: "a", auth: "a" } } })).status()).toBe(400);
   expect((await page.goto("/admin"))?.status()).toBe(404);

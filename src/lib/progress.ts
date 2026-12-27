@@ -1,6 +1,6 @@
 import type { WorkspaceJson } from "@/blocks/convert";
 import type { Program } from "@/engine/ast";
-import { type Outcome, type Reviews, schedule } from "./review";
+import { newer, type Outcome, type Review, type Reviews, schedule } from "./review";
 import { dayKey, type Days } from "./stats";
 
 /**
@@ -81,7 +81,7 @@ export function parseSaved(raw: string | null): Saved {
   return {
     stars: keep(data.stars, (v) => isCount(v) && v >= 1 && v <= 3),
     days: keep(data.days, (v, k) => isDay(k) && isCount(v)),
-    reviews: keep(data.reviews, (v) => isRecord(v) && isCount(v.step) && isDay(v.due)),
+    reviews: keep(data.reviews, (v) => isRecord(v) && isCount(v.step) && isDay(v.due) && (v.at === undefined || isCount(v.at))),
     recent: Array.isArray(data.recent)
       ? data.recent.filter((r): r is RunRecord => isRecord(r) && typeof r.slug === "string" && [r.at, r.stars, r.blocks, r.steps].every(isCount)).slice(0, RECENT)
       : [],
@@ -132,7 +132,7 @@ export function merge(account: Saved, guest: Saved): Saved {
     if (guest.marks[slug]) out.marks[slug] = guest.marks[slug];
   }
   for (const [day, runs] of Object.entries(guest.days)) out.days[day] = (out.days[day] ?? 0) + runs;
-  for (const [slug, review] of Object.entries(guest.reviews)) if (!(out.reviews[slug]?.step >= review.step)) out.reviews[slug] = review;
+  for (const [slug, review] of Object.entries(guest.reviews)) out.reviews[slug] = newer(out.reviews[slug], review);
   return out;
 }
 
@@ -169,6 +169,37 @@ export function markSent(sent: Readonly<Record<string, Program>>) {
   update({ unsent: unsent.filter((slug) => !sent[slug] || programs[slug] !== sent[slug]) });
 }
 
+/** The part of the progress that all devices of a player share. */
+export type Shared = Pick<Saved, "reviews" | "days">;
+
+/**
+ * Takes over what the account knows after sending it `sent`. The account has
+ * already merged both, so it wins, except for what changed here meanwhile.
+ */
+export function applyShared(player: string, sent: Shared, account: Shared) {
+  if (player !== owner()) return;
+  const old = getSaved();
+  const reviews: Record<string, Review> = { ...old.reviews };
+  for (const [slug, review] of Object.entries(account.reviews)) if (old.reviews[slug] === sent.reviews[slug]) reviews[slug] = review;
+  const days: Record<string, number> = { ...old.days };
+  for (const [day, runs] of Object.entries(account.days)) days[day] = Math.max(runs, days[day] ?? 0);
+  update({ reviews, days });
+}
+
+/** Stars won on another device show up here too. */
+export function applyStars(player: string, account: Readonly<Record<string, number>>) {
+  if (player !== owner()) return;
+  const { stars } = getSaved();
+  const more = Object.entries(account).filter(([slug, n]) => n > (stars[slug] ?? 0));
+  if (more.length) update({ stars: { ...stars, ...Object.fromEntries(more) } });
+}
+
+/** Notes when a review changed. Always later than before, even if this device's clock is behind. */
+function review(old: Review | undefined, outcome: Outcome, now: Date): Review {
+  const next = schedule(old, outcome, dayKey(now));
+  return next === old ? old : { ...next, at: Math.max(now.getTime(), (old?.at ?? 0) + 1) };
+}
+
 export function recordRun(run: Omit<RunRecord, "at">, program: Program, outcome: Outcome, now = new Date()) {
   const old = getSaved();
   const today = dayKey(now);
@@ -179,14 +210,14 @@ export function recordRun(run: Omit<RunRecord, "at">, program: Program, outcome:
     recent: [{ ...run, at: now.getTime() }, ...old.recent].slice(0, RECENT),
     ...(best && { stars: { ...old.stars, [run.slug]: run.stars }, programs: { ...old.programs, [run.slug]: program }, marks: { ...old.marks, [run.slug]: mark } }),
     // Even a win that was no better counts: an event may be on.
-    ...(run.passed && { unsent: [...new Set([...old.unsent, run.slug])], reviews: { ...old.reviews, [run.slug]: schedule(old.reviews[run.slug], outcome, today) } }),
+    ...(run.passed && { unsent: [...new Set([...old.unsent, run.slug])], reviews: { ...old.reviews, [run.slug]: review(old.reviews[run.slug], outcome, now) } }),
   });
 }
 
 /** The player gave up on remembering a level. */
 export function markForgotten(slug: string, now = new Date()) {
   const { reviews } = getSaved();
-  update({ reviews: { ...reviews, [slug]: schedule(reviews[slug], "forgot", dayKey(now)) } });
+  update({ reviews: { ...reviews, [slug]: review(reviews[slug], "forgot", now) } });
 }
 
 export function loadWork(slug: string): WorkspaceJson | null {

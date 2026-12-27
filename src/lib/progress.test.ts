@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Program } from "@/engine/ast";
-import { getSaved, loadWork, markForgotten, markSent, parseSaved, recordRun, saveWork, setOwner } from "./progress";
+import { applyShared, applyStars, getSaved, loadWork, markForgotten, markSent, parseSaved, recordRun, saveWork, setOwner } from "./progress";
 
 const store = new Map<string, string>();
 const program: Program = [{ do: "call", call: "swap", args: [1, 2] }];
@@ -73,12 +73,55 @@ describe("saved progress", () => {
 
   it("plans the first revision for tomorrow, and starts over when forgotten", () => {
     win("a", 3);
-    expect(getSaved().reviews.a).toEqual({ step: 0, due: "2026-12-24" });
+    expect(getSaved().reviews.a).toEqual({ step: 0, due: "2026-12-24", at: day.getTime() });
     const tomorrow = new Date(2026, 11, 24, 9);
     recordRun({ slug: "a", passed: true, stars: 3, blocks: 1, steps: 2 }, program, "remembered", tomorrow);
-    expect(getSaved().reviews.a).toEqual({ step: 1, due: "2026-12-27" });
+    expect(getSaved().reviews.a).toEqual({ step: 1, due: "2026-12-27", at: tomorrow.getTime() });
     markForgotten("a", tomorrow);
-    expect(getSaved().reviews.a).toEqual({ step: 0, due: "2026-12-25" });
+    // The same moment, but the newest change must still win on other devices.
+    expect(getSaved().reviews.a).toEqual({ step: 0, due: "2026-12-25", at: tomorrow.getTime() + 1 });
+  });
+
+  describe("shared between devices", () => {
+    const review = (step: number, at: number) => ({ step, due: "2026-12-30", at });
+
+    it("takes over what the account knows", () => {
+      win("a", 3);
+      setOwner("ana");
+      const sent = getSaved();
+      applyShared("ana", sent, { reviews: { a: review(2, 5), b: review(1, 5) }, days: { "2026-12-23": 1, "2026-12-20": 4 } });
+      expect(getSaved()).toMatchObject({ reviews: { a: review(2, 5), b: review(1, 5) }, days: { "2026-12-23": 1, "2026-12-20": 4 }, stars: { a: 3 } });
+    });
+
+    it("keeps what changed here while waiting for the answer", () => {
+      win("a", 3);
+      setOwner("ana");
+      const sent = getSaved();
+      markForgotten("a", new Date(2026, 11, 25));
+      win("c", 1);
+      const { reviews } = getSaved();
+      applyShared("ana", sent, { reviews: { a: review(2, 5) }, days: { "2026-12-23": 1 } });
+      expect(getSaved().reviews).toEqual(reviews);
+      expect(getSaved().days["2026-12-23"]).toBe(2);
+    });
+
+    it("never gives one player's progress to another", () => {
+      setOwner("ana");
+      const sent = getSaved();
+      setOwner("ben");
+      applyShared("ana", sent, { reviews: { a: review(2, 5) }, days: { "2026-12-20": 4 } });
+      applyStars("ana", { a: 3 });
+      expect(getSaved()).toMatchObject({ reviews: {}, days: {}, stars: {} });
+    });
+
+    it("shows stars won elsewhere, and never takes stars away", () => {
+      win("a", 3);
+      setOwner("ana");
+      applyStars("ana", { a: 1, b: 2 });
+      expect(getSaved().stars).toEqual({ a: 3, b: 2 });
+      win("b", 3);
+      expect(getSaved()).toMatchObject({ stars: { b: 3 }, programs: { b: program } });
+    });
   });
 
   it("keeps a short history", () => {
