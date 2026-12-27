@@ -30,4 +30,4 @@
 - [x] Notes under the seats and level pack 3: prefix sums, range sums, pivot, frequency count, difference array
 - [x] Level pack 7: dynamic programming on the notes
 - [x] Level pack 8: recursion, merge step, merge sort
-- [ ] Visual level editor
+- [x] Visual level editor, at `/make`

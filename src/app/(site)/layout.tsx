@@ -18,7 +18,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
         <p className="mx-auto max-w-6xl px-4 py-6 text-muted sm:px-6">
           Built in the open for Open Source Code Camp 2.0.{" "}
           <a href={REPO} className="text-mint underline underline-offset-4">See the code</a> or{" "}
-          <a href={`${REPO}/blob/main/CONTRIBUTING.md`} className="text-mint underline underline-offset-4">add your own level</a>.
+          <Link href="/make" className="text-mint underline underline-offset-4">make your own level</Link>.
         </p>
       </footer>
     </div>

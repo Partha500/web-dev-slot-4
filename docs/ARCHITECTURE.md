@@ -35,6 +35,10 @@ There are four: `row` (students in seats, with optional notes under them and ran
 4. On a map, only variables listed in `ROOM_VARIABLES` in `scene/campus.ts` or `PLACE_VARIABLES` in `scene/city.ts` are shown as signs. Others are shown as values.
 5. Make a pack folder with `pack.json` and levels.
 
+## The level maker
+
+`/make` builds a level file in the browser. `src/levels/draft.ts` holds its rules: what a draft is, the same checks as the tests, and the star limits it works out from the author's solution. A test sends every real level through it. When you add a goal, add its words to `GOALS` there. When you add a world, add a form to `src/components/make/SceneForm.tsx`.
+
 ## Safety limits
 
 A run stops after 4,000 recorded moments or 40,000 evaluations. Both matter: a loop can spin without recording anything.
@@ -44,7 +48,7 @@ A run stops after 4,000 recorded moments or 40,000 evaluations. Both matter: a l
 - Pages for playing are static. Level files are read while building, so nothing is fetched to play.
 - The block editor is loaded separately, so the page shows up before it.
 - One animation loop drives each scene, and it doesn't draw while off screen.
-- Zod runs only while building, testing and on the server, never in the browser.
+- Zod runs while building, testing, on the server and in the level maker, never on the pages for playing.
 
 ## Learning and revising
 

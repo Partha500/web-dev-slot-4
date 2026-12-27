@@ -5,6 +5,7 @@ import type { LevelSummary } from "@/levels/types";
 import { type Announcement, eventPhase, type GameEvent } from "@/lib/platform";
 import { useNow } from "@/lib/useNow";
 import { Dialog } from "../ui/Dialog";
+import { Field } from "../ui/Field";
 import { pushAnnouncement, remove, type Result, saveAnnouncement, saveEvent, togglePinned, togglePublished } from "./actions";
 
 type Action = (form: FormData) => Promise<Result>;
@@ -46,10 +47,6 @@ function Form({ action, button, children }: { action: Action; button: string; ch
       <div className="flex flex-wrap items-center gap-3"><button type="submit" disabled={busy} className="btn btn-main">{busy ? "Saving…" : button}</button><Note result={result} /></div>
     </form>
   );
-}
-
-function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
-  return <label className="grid min-w-0 content-start gap-1.5"><span className="font-semibold">{label}</span>{children}{help && <span className="text-sm text-muted">{help}</span>}</label>;
 }
 
 function Check({ name, value, label }: { name: string; value?: string; label: string }) {

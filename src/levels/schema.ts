@@ -3,8 +3,8 @@ import type { Expr, Stmt } from "@/engine/ast";
 import { ARITHMETIC_OPS, COMPARE_OPS, LOGIC_OPS } from "@/engine/ast";
 
 /**
- * The level file format. Only used by the build and the tests, so zod is never
- * sent to players.
+ * The level file format. Used by the build, the tests and the level maker, so
+ * zod is never sent to the pages for playing.
  */
 const name = z.string().regex(/^[a-z][a-z_]{0,11}$/, "use a short lowercase name");
 
@@ -175,6 +175,14 @@ const cityLevel = z.strictObject({
 
 /** Add a line here for each new world. */
 export const levelSchema = z.discriminatedUnion("world", [rowLevel, canteenLevel, campusLevel, cityLevel]);
+
+/** What a scene may look like in each world. */
+export const inputSchemas = {
+  row: rowLevel.shape.tests.element.shape.input,
+  canteen: canteenLevel.shape.tests.element.shape.input,
+  campus: campusLevel.shape.tests.element.shape.input,
+  city: cityLevel.shape.tests.element.shape.input,
+};
 
 export const packSchema = z.strictObject({
   title: z.string().min(3).max(32),

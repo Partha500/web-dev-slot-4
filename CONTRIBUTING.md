@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping! The easiest first contribution is a new level: one JSON file, no code.
+Thanks for helping! The easiest first contribution is a new level: no code, and there is a page that helps you make it.
 
 ## Set up
 
@@ -23,7 +23,9 @@ For browser tests, run `pnpm exec playwright install chromium` once, then `pnpm 
 
 ## Add a level
 
-Copy a file in `src/levels/packs/01-rows/` and change it. The number in the file name sets the order, and the rest becomes the web address.
+**The easy way:** open `/make` on the site. Set up a scene, solve it with blocks, write the words and press **Check my level**. Put the file you get into a pack folder, with the next number in front of its name, such as `09-my-level.json`.
+
+**By hand:** Copy a file in `src/levels/packs/01-rows/` and change it. The number in the file name sets the order, and the rest becomes the web address.
 
 `maxActions` and `maxLooks` on a test rule out slow answers. Add a slow program to `src/levels/patterns.test.ts` to prove that it fails.
 

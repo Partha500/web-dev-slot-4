@@ -2,12 +2,11 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Program } from "@/engine/ast";
 import { stars } from "@/engine/judge";
 import { judgeLevel, startState } from "@/levels/play";
 import type { Level } from "@/levels/types";
-import { Player } from "@/lib/player";
 import { markForgotten, recordRun } from "@/lib/progress";
 import { sendWins, syncProgress, useMe } from "@/lib/remote";
 import { isDue } from "@/lib/review";
@@ -25,21 +24,16 @@ import type { BlockEditorHandle } from "./BlockEditor";
 import { CodeView } from "./CodeView";
 import { Lesson } from "./Lesson";
 import { Transport } from "./Transport";
+import { type Playable, usePlayback } from "./usePlayback";
 
 // The block editor is by far the largest part, so the page shows up first.
 const BlockEditor = dynamic(() => import("./BlockEditor"), { ssr: false, loading: () => <Loader text="Unpacking blocks…" /> });
 
 /** Below this width the blocks go under the scene, with their toolbox at the bottom. */
 const SPLIT = "(min-width: 60rem), (max-height: 31rem) and (orientation: landscape)";
-const SPEEDS = [1, 2, 4];
-/** Moments shown of a loop that never ends. */
-const ENDLESS_PREVIEW = 24;
 
-interface Run {
+interface Run extends Playable {
   program: Program;
-  judgement: ReturnType<typeof judgeLevel>;
-  /** Test being shown. */
-  test: number;
   /** Points this run added to the player's total. */
   gained: number;
   firstWin: boolean;
@@ -55,7 +49,6 @@ export function Game({ level, revise = false }: { level: Level; revise?: boolean
   // Loads the account early, so that a win can be sent to it.
   useMe();
   const [ready, setReady] = useState(false);
-  const [speed, setSpeed] = useState(1);
   const [hints, setHints] = useState(1);
   const [open, setOpen] = useState<Sheet | null>(null);
   /** Looked at the answer while revising, so this one doesn't count. */
@@ -64,32 +57,15 @@ export function Game({ level, revise = false }: { level: Level; revise?: boolean
   const split = useMedia(SPLIT);
   const best = useSaved().stars[level.slug] ?? 0;
 
-  const verdict = run?.judgement.verdicts[run.test];
-  const player = useMemo(() => {
-    if (!verdict) return new Player(startState(level), []);
-    const { start, frames, error } = verdict.run;
-    // Nobody needs to watch an endless loop for ten minutes to get the point.
-    return new Player(start, error?.reason === "too-long" ? frames.slice(0, ENDLESS_PREVIEW) : frames);
-  }, [verdict, level]);
-  const view = useSyncExternalStore(player.subscribe, player.getView, player.getView);
-  const finished = run !== null && view.done;
-  const won = finished && run.judgement.passed;
+  const atRest = useMemo(() => startState(level), [level]);
+  const { player, view, verdict, finished, speed, nextSpeed } = usePlayback(run, atRest);
+  const won = finished && run?.judgement.passed === true;
   const mood: Mood = !finished ? "idle" : won ? "win" : verdict?.passed ? "idle" : "fail";
   const moment = player.getMoment();
 
-  useEffect(() => {
-    player.setSpeed(speed);
-  }, [player, speed]);
-
-  // A new run starts playing by itself, unless it was started with Step.
-  const startWith = useRef<"play" | "step">("play");
-  useEffect(() => {
-    if (run) player[startWith.current]();
-  }, [run, player]);
-
   const readProgram = () => editor.current?.read() ?? [];
 
-  function start(how: "play" | "step") {
+  function start(startWith: "play" | "step") {
     const program = readProgram();
     const judgement = judgeLevel(level, program);
     const { passed, blocks, steps } = judgement;
@@ -101,14 +77,12 @@ export function Game({ level, revise = false }: { level: Level; revise?: boolean
       sendWins();
       syncProgress();
     }
-    startWith.current = how;
     const gained = Math.max(0, pointsFor(level.difficulty, earned) - pointsFor(level.difficulty, best));
-    setRun({ program, judgement, test: 0, gained, firstWin: passed && best === 0 });
+    setRun({ program, judgement, test: 0, startWith, gained, firstWin: passed && best === 0 });
   }
 
   function showTest(test: number) {
-    startWith.current = "play";
-    setRun((r) => r && { ...r, test });
+    setRun((r) => r && { ...r, test, startWith: "play" });
   }
 
   function press() {
@@ -170,7 +144,7 @@ export function Game({ level, revise = false }: { level: Level; revise?: boolean
             onStep={() => (run && !view.done ? player.step() : start("step"))}
             onSeek={player.seek}
             onReset={() => setRun(null)}
-            onSpeed={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])}
+            onSpeed={nextSpeed}
           />
         </section>
 
