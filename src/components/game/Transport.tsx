@@ -14,10 +14,12 @@ interface Props {
   onSeek: (index: number) => void;
   onReset: () => void;
   onSpeed: () => void;
+  shortcut?: string;
 }
 
-export function Transport({ view, ready, hasRun, speed, onRun, onPause, onStep, onSeek, onReset, onSpeed }: Props) {
+export function Transport({ view, ready, hasRun, speed, onRun, onPause, onStep, onSeek, onReset, onSpeed, shortcut }: Props) {
   const fill = view.total ? (view.index / view.total) * 100 : 0;
+  const runLabel = hasRun && !view.done && view.index > 0 ? "Go on" : "Run";
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line bg-moss-light px-2 py-2 sm:px-3">
       {view.playing ? (
@@ -25,8 +27,14 @@ export function Transport({ view, ready, hasRun, speed, onRun, onPause, onStep, 
           <PixelIcon name="pause" /> Pause
         </button>
       ) : (
-        <button type="button" onClick={onRun} disabled={!ready} className="btn btn-main min-w-26">
-          <PixelIcon name="play" /> {hasRun && !view.done && view.index > 0 ? "Go on" : "Run"}
+        <button
+          type="button"
+          onClick={onRun}
+          disabled={!ready}
+          title={shortcut ? `${runLabel} (${shortcut})` : undefined}
+          className="btn btn-main min-w-26"
+        >
+          <PixelIcon name="play" /> {runLabel}
         </button>
       )}
       <button type="button" onClick={onStep} disabled={!ready || view.playing || (hasRun && view.done)} aria-label="One step forward" title="One step" className="btn btn-icon">

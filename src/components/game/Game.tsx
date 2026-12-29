@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Program } from "@/engine/ast";
 import { stars } from "@/engine/judge";
 import { judgeLevel, startState } from "@/levels/play";
@@ -90,6 +90,19 @@ export function Game({ level, revise = false }: { level: Level; revise?: boolean
     else start("play");
   }
 
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Enter" || (!e.ctrlKey && !e.metaKey)) return;
+      if (!ready || open !== null || view.playing) return;
+      if (e.target instanceof Element && e.target.closest("a")) return;
+      e.preventDefault();
+      if (!e.repeat) press();
+    }
+    // Capture: Blockly's number field stops Enter from bubbling.
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  });
+
   function show(what: Sheet) {
     if (what === "code") setCode(readProgram());
     setOpen(what);
@@ -145,6 +158,7 @@ export function Game({ level, revise = false }: { level: Level; revise?: boolean
             onSeek={player.seek}
             onReset={() => setRun(null)}
             onSpeed={nextSpeed}
+            shortcut="Ctrl+Enter or ⌘+Enter"
           />
         </section>
 
