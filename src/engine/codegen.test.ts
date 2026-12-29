@@ -101,7 +101,7 @@ describe("code export", () => {
       if (k < 3) return { var: name() };
       if (k === 3) return { call: "students" };
       if (k === 4) return { call: "number_at", args: [1 + pick(4)] };
-      return { op: (["+", "-", "*"] as const)[pick(3)], a: value(d + 1), b: value(d + 1) };
+      return { op: (["+", "-", "*", "/"] as const)[pick(4)], a: value(d + 1), b: value(d + 1) };
     };
     const block = (d: number): Program => Array.from({ length: 1 + pick(3) }, () => stmt(d));
     const stmt = (d: number): Program[number] => {
@@ -164,5 +164,63 @@ describe("code export", () => {
         }
       }"
     `);
+  });
+
+  it("floors negative division in C++ only when operands can be negative", () => {
+    const helper = [
+      "int floorDiv(int a, int b) {",
+      "  int q = a / b, r = a % b;",
+      "  return r != 0 && (r < 0) != (b < 0) ? q - 1 : q;",
+      "}",
+    ].join("\n");
+
+    // Non-negative literals stay plain without emitting the helper.
+    const plain = generate([{ do: "set", var: "x", value: { op: "/", a: { op: "+", a: 1, b: 2 }, b: 2 } }], "cpp");
+    expect(plain).toBe("int x = 0;\nx = (1 + 2) / 2;");
+
+    // Subtraction / negative operands emit the helper once at the top.
+    const neg = generate([
+      { do: "set", var: "x", value: { op: "/", a: { op: "-", a: 0, b: 1 }, b: 2 } },
+      { do: "set", var: "y", value: { op: "/", a: { op: "-", a: 0, b: 7 }, b: 2 } },
+    ], "cpp");
+    expect(neg).toBe([
+      helper,
+      "",
+      "int x = 0, y = 0;",
+      "x = floorDiv(0 - 1, 2);",
+      "y = floorDiv(0 - 7, 2);",
+    ].join("\n"));
+
+    // Subsequent calls do not leak helper state.
+    expect(generate([{ do: "set", var: "x", value: { op: "/", a: 4, b: 2 } }], "cpp")).toBe("int x = 0;\nx = 4 / 2;");
+
+    // Nested division checks both sides (outer negative divisor triggers helper).
+    const nested = generate([{ do: "set", var: "x", value: { op: "/", a: { op: "/", a: 7, b: 2 }, b: -2 } }], "cpp");
+    expect(nested).toBe([
+      helper,
+      "",
+      "int x = 0;",
+      "x = floorDiv(7 / 2, -2);",
+    ].join("\n"));
+
+    // Helper is hoisted above recursive solve().
+    const params: Param[] = [{ name: "lo", start: 1 }, { name: "hi", start: { call: "students" } }];
+    const rec = generate([
+      { do: "set", var: "m", value: { op: "/", a: { op: "+", a: { var: "lo" }, b: { var: "hi" } }, b: 2 } },
+    ], "cpp", params);
+    expect(rec.startsWith(`${helper}\n\nvoid solve(int lo, int hi) {`)).toBe(true);
+    expect(rec).toContain("m = floorDiv(lo + hi, 2);");
+
+    // Negative-capable division only inside solve(...) start arguments still emits the helper.
+    const startArg = generate([], "cpp", [{ name: "k", start: { op: "/", a: { op: "-", a: 0, b: 1 }, b: 2 } }]);
+    expect(startArg.startsWith(`${helper}\n\nvoid solve(int k) {`)).toBe(true);
+    expect(startArg).toContain("solve(floorDiv(0 - 1, 2));");
+
+    // Negative-capable division inside a repeat count emits the helper.
+    const inRepeat = generate([
+      { do: "repeat", times: { op: "/", a: { op: "-", a: 0, b: 1 }, b: 2 }, body: [] },
+    ], "cpp");
+    expect(inRepeat.startsWith(`${helper}\n\n`)).toBe(true);
+    expect(inRepeat).toContain("floorDiv(0 - 1, 2)");
   });
 });
