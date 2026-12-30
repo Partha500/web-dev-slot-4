@@ -187,3 +187,28 @@ test("a program can call itself", async ({ page }) => {
   await page.getByRole("button", { name: "Show as code" }).click();
   await expect(page.getByText("void solve(int lo, int hi) {")).toBeVisible();
 });
+
+test("Ctrl+Enter runs the program, unless a dialog is open", async ({ page }) => {
+  await open(page, "trading-places", [{ do: "call", call: "swap", args: [1, 2] }]);
+  await expect(page.getByRole("button", { name: "Run", exact: true })).toHaveAttribute("title", /Ctrl\+Enter/);
+  await expect(page.getByRole("button", { name: "Run", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Hints" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Control+Enter");
+  await expect(page.getByLabel("Move through the run")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(async () => {
+    await page.keyboard.press("Control+Enter");
+    await expect(page.getByLabel("Move through the run")).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await expect(page.getByText("Level done!")).toBeVisible();
+});
+
+test("Ctrl+Enter uses a number that is still being typed", async ({ page }) => {
+  await open(page, "trading-places", [{ do: "call", call: "swap", args: [1, 1] }]);
+  await page.locator(".blocklyBlockCanvas .blocklyEditableField").filter({ hasText: "1" }).last().click();
+  await page.locator(".blocklyHtmlInput").fill("2");
+  await page.keyboard.press("Control+Enter");
+  await expect(page.getByText("Level done!")).toBeVisible();
+});
